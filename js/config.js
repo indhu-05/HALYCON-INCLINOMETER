@@ -107,13 +107,13 @@ window.HalcyonGame.Config = Object.freeze({
     }),
     Object.freeze({
       id: 3,
-      name: 'Coral Shelf',
+      name: 'Coastal Switchbacks',
       depth: '32m',
       difficulty: 'Brisk',
       accent: '#f4a261',
       swellDeg: 10.5,
       swellFreq: 1.55,
-      description: 'Cross-tides and reef surges demand quick trim.',
+      description: 'Three rigs along curved switchback paths with thermal drift.',
       palette: Object.freeze({
         skyTop: '#283d63',
         skyMid: '#8a6d87',

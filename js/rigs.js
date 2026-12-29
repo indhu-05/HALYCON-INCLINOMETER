@@ -19,7 +19,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 2, surface: 'shore', required: true }),
     Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 2, surface: 'water', required: true }),
     Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 3, surface: 'path', required: true }),
-    Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 3, surface: 'shore', required: true }),
+    Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 4, surface: 'shore', required: true }),
   ]);
 
   /**
