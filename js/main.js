@@ -39,6 +39,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
       menuOverlay: document.getElementById('menuOverlay'),
       instructionsOverlay: document.getElementById('instructionsOverlay'),
+      settingsOverlay: document.getElementById('settingsOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
       levelCompleteOverlay: document.getElementById('levelCompleteOverlay'),
       gameOverOverlay: document.getElementById('gameOverOverlay'),
@@ -59,6 +60,13 @@ window.HalcyonGame = window.HalcyonGame || {};
       instructionsPlayBtn: document.getElementById('instructionsPlayBtn'),
       footerInstructionsBtn: document.getElementById('footerInstructionsBtn'),
       pauseInstructionsBtn: document.getElementById('pauseInstructionsBtn'),
+      footerSettingsBtn: document.getElementById('footerSettingsBtn'),
+      pauseSettingsBtn: document.getElementById('pauseSettingsBtn'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      settingsDoneBtn: document.getElementById('settingsDoneBtn'),
+      settingsSoundBtn: document.getElementById('settingsSoundBtn'),
+      settingsDebugBtn: document.getElementById('settingsDebugBtn'),
+      resetProgressBtn: document.getElementById('resetProgressBtn'),
 
       resumeBtn: document.getElementById('resumeBtn'),
       pauseRestartBtn: document.getElementById('pauseRestartBtn'),
@@ -209,6 +217,12 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.quickResetBtn.disabled = state.phase === GAME_STATES.MENU;
     dom.togglePauseBtn.textContent = state.phase === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
     dom.toggleDebugBtn.textContent = `Diagnostics: ${state.showDiagnostics ? 'ON' : 'OFF'}`;
+    dom.settingsDebugBtn.textContent = `Diagnostics: ${state.showDiagnostics ? 'ON' : 'OFF'}`;
+    if (Game.Audio) {
+      const soundLabel = `Sound: ${Game.Audio.enabled ? 'ON' : 'OFF'}`;
+      dom.toggleSoundBtn.textContent = soundLabel;
+      dom.settingsSoundBtn.textContent = soundLabel;
+    }
 
     // Complete Level Gate button (stays clickable in PLAYING to demonstrate block if unbalanced!)
     const isPlaying = state.phase === GAME_STATES.PLAYING;
@@ -284,6 +298,32 @@ window.HalcyonGame = window.HalcyonGame || {};
       if (event.target === dom.instructionsOverlay) {
         engine.setInstructionsOpen(false);
       }
+    });
+
+    // Settings modal triggers
+    const setSettingsOpen = (open) => {
+      dom.settingsOverlay.classList.toggle('hidden', !open);
+    };
+    dom.footerSettingsBtn.addEventListener('click', () => setSettingsOpen(true));
+    dom.pauseSettingsBtn.addEventListener('click', () => setSettingsOpen(true));
+    dom.closeSettingsBtn.addEventListener('click', () => setSettingsOpen(false));
+    dom.settingsDoneBtn.addEventListener('click', () => setSettingsOpen(false));
+    dom.settingsOverlay.addEventListener('click', (event) => {
+      if (event.target === dom.settingsOverlay) setSettingsOpen(false);
+    });
+    dom.settingsSoundBtn.addEventListener('click', () => {
+      if (!Game.Audio) return;
+      Game.Audio.toggle();
+      syncHud(dom, levelCards, state);
+    });
+    dom.settingsDebugBtn.addEventListener('click', () => engine.toggleDiagnostics());
+    dom.resetProgressBtn.addEventListener('click', () => {
+      state.progress = { highestUnlocked: 1, completedLevels: [] };
+      state.highScore = 0;
+      Game.State.saveProgress(state.progress);
+      Game.State.saveHighScore(0);
+      Game.State.selectLevel(state, 1);
+      syncHud(dom, levelCards, state);
     });
 
     // Footer buttons

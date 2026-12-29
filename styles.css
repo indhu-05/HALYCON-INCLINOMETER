@@ -906,6 +906,39 @@ kbd {
   justify-content: flex-end;
 }
 
+.settings-panel {
+  max-width: 540px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(11, 51, 63, 0.45);
+  border: 1px solid rgba(184, 242, 230, 0.16);
+}
+
+.setting-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-pearl);
+}
+
+.setting-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 /* ---------- PAUSE / GAME OVER PANELS ---------- */
 .compact-panel {
   width: 100%;
