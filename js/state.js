@@ -69,9 +69,9 @@ window.HalcyonGame = window.HalcyonGame || {};
         targetAngle: 0,
       },
 
-      // Reserved entity buckets (populated in gameplay phases)
+      // Reserved entity buckets (player spawned immediately for Cove presence)
       entities: {
-        player: null,
+        player: Game.Player ? Game.Player.createPlayer({ centerX: CANVAS.WIDTH / 2, centerY: CANVAS.HEIGHT / 2 }) : null,
         obstacles: [],
         collectibles: [],
         particles: [],
@@ -98,7 +98,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     state.instrument.angularVelocity = 0;
     state.instrument.targetAngle = 0;
 
-    state.entities.player = null;
+    state.entities.player = Game.Player ? Game.Player.createPlayer(state.world) : null;
     state.entities.obstacles.length = 0;
     state.entities.collectibles.length = 0;
     state.entities.particles.length = 0;

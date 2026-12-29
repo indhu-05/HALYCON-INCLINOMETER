@@ -57,6 +57,27 @@ window.HalcyonGame = window.HalcyonGame || {};
       return right ? 1 : -1;
     }
 
+    getVerticalAxis() {
+      const up = this.isKeyDown('ArrowUp') || this.isKeyDown('KeyW');
+      const down = this.isKeyDown('ArrowDown') || this.isKeyDown('KeyS');
+      if (up === down) return 0;
+      return down ? 1 : -1;
+    }
+
+    /**
+     * Normalized 4-directional movement vector for smooth player controls.
+     */
+    getMovementVector() {
+      let x = this.getHorizontalAxis();
+      let y = this.getVerticalAxis();
+      if (x !== 0 && y !== 0) {
+        const inv = 1 / Math.SQRT2;
+        x *= inv;
+        y *= inv;
+      }
+      return { x, y };
+    }
+
     _handleKeyDown(event) {
       const { code, repeat, target } = event;
       const isInteractiveElement =

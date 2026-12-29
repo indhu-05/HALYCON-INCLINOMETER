@@ -70,10 +70,20 @@ window.HalcyonGame = window.HalcyonGame || {};
       // 3. Refined translucent inclinometer dial (more prominent during active play)
       this._drawInclinometerDial(ctx, state, levelCfg);
 
-      // 4. Contextual in-canvas play status pill
+      // 4. Optional collider debug overlay (toggled with I key / Diagnostics button)
+      if (state.showDiagnostics && Game.Collision) {
+        Game.Collision.drawDebugColliders(ctx, state.entities.player);
+      }
+
+      // 5. Player character moving across the sheltered cove
+      if (state.entities.player && Game.Player) {
+        Game.Player.drawPlayer(ctx, state.entities.player, state.totalTime, levelCfg);
+      }
+
+      // 6. Contextual in-canvas play status pill
       this._drawPlayingHudHint(ctx, state, levelCfg);
 
-      // 5. Optional loop diagnostics overlay
+      // 7. Optional loop diagnostics overlay
       if (state.showDiagnostics) {
         this._drawDiagnostics(ctx, state);
       }
@@ -233,8 +243,9 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     _drawDiagnostics(ctx, state) {
       const pad = 16;
-      const boxW = 214;
-      const boxH = 120;
+      const boxW = 224;
+      const boxH = 152;
+      const p = state.entities.player;
 
       ctx.save();
       ctx.fillStyle = COLORS.PANEL_BG;
@@ -249,16 +260,21 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.font = '600 11px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = COLORS.ACCENT_SEAFOAM;
       ctx.textAlign = 'left';
-      ctx.fillText('LOOP DIAGNOSTICS', pad + 12, pad + 21);
+      ctx.fillText('LOOP & COLLISION DEBUG', pad + 12, pad + 21);
 
       ctx.font = '400 11px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = COLORS.TEXT_PRIMARY;
+      const posText = p ? `${Math.round(p.x)}, ${Math.round(p.y)}` : '--';
+      const hitText = p ? `${p.collisionCount}${p.isColliding ? ' (HIT)' : ''}` : '0';
+      const terrainText = p ? (p.inWater ? 'WATER' : 'SHORE') : '--';
       const lines = [
         `STATE  : ${state.phase}`,
-        `LEVEL  : ${state.level}`,
         `FPS    : ${state.fps}`,
-        `DELTA  : ${(state.deltaTime * 1000).toFixed(2)} ms`,
         `TILT   : ${state.instrument.tiltAngle.toFixed(1)}°`,
+        `PLAYER : ${posText}`,
+        `ZONE   : ${terrainText}`,
+        `HITS   : ${hitText}`,
+        `DELTA  : ${(state.deltaTime * 1000).toFixed(2)} ms`,
       ];
 
       lines.forEach((line, index) => {

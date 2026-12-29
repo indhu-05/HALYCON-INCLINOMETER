@@ -185,6 +185,17 @@ window.HalcyonGame.Config = Object.freeze({
     TILT_ANGLE: 0,
   }),
 
+  // Player character physics & spawn defaults.
+  PLAYER: Object.freeze({
+    RADIUS: 15,
+    SPAWN_X: 480,
+    SPAWN_Y: 382,
+    MAX_SPEED: 225,        // Pixels per second on dry sand/path
+    ACCELERATION: 1180,    // Smooth ramp-up (px/s²)
+    FRICTION: 8.5,         // Smooth damping when keys are released
+    WATER_SPEED_FACTOR: 0.78, // Slight natural drag in shallow water/tidepools
+  }),
+
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
   }),

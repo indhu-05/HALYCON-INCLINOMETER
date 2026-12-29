@@ -144,9 +144,18 @@ window.HalcyonGame = window.HalcyonGame || {};
 
       this.state.elapsedTime += dt;
 
-      // Subtle living tide swell during Phase 2 play stage preview
-      this.state.instrument.tiltAngle =
+      // Update player smooth 4-way movement & collision detection
+      const player = this.state.entities.player;
+      if (player && Game.Player) {
+        Game.Player.updatePlayer(player, this.input, dt);
+      }
+
+      // Blend ambient ocean swell with subtle inclinometer reaction to player position
+      const baseSwell =
         Math.sin(this.state.elapsedTime * levelCfg.swellFreq) * (levelCfg.swellDeg * 0.65);
+      const playerBias = player ? ((player.x - this.state.world.centerX) / this.state.world.centerX) * 6.5 : 0;
+      const targetTilt = baseSwell + playerBias;
+      this.state.instrument.tiltAngle += (targetTilt - this.state.instrument.tiltAngle) * Math.min(1, dt * 6);
     }
   }
 
