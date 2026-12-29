@@ -69,9 +69,14 @@ window.HalcyonGame = window.HalcyonGame || {};
         targetAngle: 0,
       },
 
-      // Reserved entity buckets (player spawned immediately for Cove presence)
+      // Active rig tracking for Phase 5
+      activeRigId: null,
+      allRigsBalanced: false,
+
+      // Reserved entity buckets (player & rigs spawned immediately for Cove presence)
       entities: {
         player: Game.Player ? Game.Player.createPlayer({ centerX: CANVAS.WIDTH / 2, centerY: CANVAS.HEIGHT / 2 }) : null,
+        rigs: Game.Rigs ? Game.Rigs.createRigs(getLevelConfig(DEFAULTS.LEVEL)) : [],
         obstacles: [],
         collectibles: [],
         particles: [],
@@ -83,22 +88,32 @@ window.HalcyonGame = window.HalcyonGame || {};
     const config = getLevelConfig(Number(levelId));
     state.selectedLevel = config.id;
     state.level = config.id;
+    if (Game.Rigs) {
+      state.entities.rigs = Game.Rigs.createRigs(config);
+      state.activeRigId = null;
+      state.allRigsBalanced = false;
+    }
     return config;
   }
 
   function resetSessionState(state, nextPhase = GAME_STATES.PLAYING) {
+    const levelCfg = getLevelConfig(state.selectedLevel);
+
     state.phase = nextPhase;
     state.instructionsOpen = false;
     state.score = DEFAULTS.SCORE;
     state.level = state.selectedLevel;
     state.lives = DEFAULTS.LIVES;
     state.elapsedTime = 0;
+    state.activeRigId = null;
+    state.allRigsBalanced = false;
 
     state.instrument.tiltAngle = DEFAULTS.TILT_ANGLE;
     state.instrument.angularVelocity = 0;
     state.instrument.targetAngle = 0;
 
     state.entities.player = Game.Player ? Game.Player.createPlayer(state.world) : null;
+    state.entities.rigs = Game.Rigs ? Game.Rigs.createRigs(levelCfg) : [];
     state.entities.obstacles.length = 0;
     state.entities.collectibles.length = 0;
     state.entities.particles.length = 0;

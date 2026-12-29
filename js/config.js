@@ -196,6 +196,20 @@ window.HalcyonGame.Config = Object.freeze({
     WATER_SPEED_FACTOR: 0.78, // Slight natural drag in shallow water/tidepools
   }),
 
+  // Inclinometer rig balance & plumb-bob physics constants.
+  RIGS: Object.freeze({
+    INTERACT_RADIUS: 78,
+    CLICK_RADIUS: 42,
+    MAX_TILT_DEG: 28,
+    BALANCED_THRESHOLD_DEG: 3.5, // ±3.5° counts as BALANCED
+    TILTING_THRESHOLD_DEG: 11.5, // ±3.5°–11.5° = TILTING, >11.5° = UNBALANCED
+    MANUAL_TILT_RATE: 34,        // Degrees per second when holding Q / E
+    AUTO_LEVEL_RATE: 42,         // Degrees per second when holding Space or clicking rig
+    LOCK_DURATION: 0.45,         // Seconds inside sweet spot to lock & score
+    BALANCE_SCORE: 100,
+    ALL_BALANCED_BONUS: 250,
+  }),
+
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
   }),

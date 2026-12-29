@@ -135,6 +135,9 @@ window.HalcyonGame = window.HalcyonGame || {};
       if (this.state.phase === GAME_STATES.MENU) {
         this.state.instrument.tiltAngle =
           Math.sin(this.state.totalTime * levelCfg.swellFreq) * levelCfg.swellDeg;
+        if (Game.Rigs) {
+          Game.Rigs.updateRigs(this.state, this.input, dt, levelCfg);
+        }
         return;
       }
 
@@ -150,12 +153,30 @@ window.HalcyonGame = window.HalcyonGame || {};
         Game.Player.updatePlayer(player, this.input, dt);
       }
 
-      // Blend ambient ocean swell with subtle inclinometer reaction to player position
-      const baseSwell =
-        Math.sin(this.state.elapsedTime * levelCfg.swellFreq) * (levelCfg.swellDeg * 0.65);
-      const playerBias = player ? ((player.x - this.state.world.centerX) / this.state.world.centerX) * 6.5 : 0;
-      const targetTilt = baseSwell + playerBias;
-      this.state.instrument.tiltAngle += (targetTilt - this.state.instrument.tiltAngle) * Math.min(1, dt * 6);
+      // Update inclinometer rigs & physically swinging plumb-bobs
+      const prevScore = this.state.score;
+      if (Game.Rigs) {
+        Game.Rigs.updateRigs(this.state, this.input, dt, levelCfg);
+      }
+      if (this.state.score !== prevScore) {
+        this.onStateChange(this.state);
+      }
+
+      // Sync central inclinometer dial to active rig when nearby, otherwise cove swell + player bias
+      const activeRig = this.state.activeRigId
+        ? this.state.entities.rigs.find((r) => r.id === this.state.activeRigId)
+        : null;
+
+      let targetTilt;
+      if (activeRig) {
+        targetTilt = activeRig.tiltAngle;
+      } else {
+        const baseSwell =
+          Math.sin(this.state.elapsedTime * levelCfg.swellFreq) * (levelCfg.swellDeg * 0.65);
+        const playerBias = player ? ((player.x - this.state.world.centerX) / this.state.world.centerX) * 6.5 : 0;
+        targetTilt = baseSwell + playerBias;
+      }
+      this.state.instrument.tiltAngle += (targetTilt - this.state.instrument.tiltAngle) * Math.min(1, dt * 8);
     }
   }
 

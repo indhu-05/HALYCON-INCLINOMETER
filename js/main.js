@@ -210,6 +210,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.quickResetBtn.addEventListener('click', () => engine.startGame());
 
     input.attach();
+    input.attachCanvasPointer(dom.canvas, CANVAS.WIDTH, CANVAS.HEIGHT);
     renderer.attachResizeListener();
     syncHud(dom, levelCards, state);
     engine.startLoop();

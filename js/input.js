@@ -31,19 +31,41 @@ window.HalcyonGame = window.HalcyonGame || {};
       this._onKeyDown = this._handleKeyDown.bind(this);
       this._onKeyUp = this._handleKeyUp.bind(this);
       this._onBlur = this._handleBlur.bind(this);
+      this._onPointerDown = this._handlePointerDown.bind(this);
+      this._onPointerMove = this._handlePointerMove.bind(this);
+      this._onPointerUp = this._handlePointerUp.bind(this);
+      this._canvas = null;
+      this._logicalWidth = 960;
+      this._logicalHeight = 540;
     }
 
     attach() {
       window.addEventListener('keydown', this._onKeyDown);
       window.addEventListener('keyup', this._onKeyUp);
       window.addEventListener('blur', this._onBlur);
+      window.addEventListener('pointerup', this._onPointerUp);
+    }
+
+    attachCanvasPointer(canvas, logicalWidth, logicalHeight) {
+      this._canvas = canvas;
+      this._logicalWidth = logicalWidth;
+      this._logicalHeight = logicalHeight;
+      canvas.addEventListener('pointerdown', this._onPointerDown);
+      canvas.addEventListener('pointermove', this._onPointerMove);
     }
 
     detach() {
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('keyup', this._onKeyUp);
       window.removeEventListener('blur', this._onBlur);
+      window.removeEventListener('pointerup', this._onPointerUp);
+      if (this._canvas) {
+        this._canvas.removeEventListener('pointerdown', this._onPointerDown);
+        this._canvas.removeEventListener('pointermove', this._onPointerMove);
+        this._canvas = null;
+      }
       this.pressedKeys.clear();
+      this.pointer.isDown = false;
     }
 
     isKeyDown(code) {
@@ -76,6 +98,39 @@ window.HalcyonGame = window.HalcyonGame || {};
         y *= inv;
       }
       return { x, y };
+    }
+
+    isTiltLeftDown() {
+      return this.isKeyDown('KeyQ');
+    }
+
+    isTiltRightDown() {
+      return this.isKeyDown('KeyE');
+    }
+
+    isAutoLevelDown() {
+      return this.isKeyDown('Space');
+    }
+
+    _updatePointerCoords(event) {
+      if (!this._canvas) return;
+      const rect = this._canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      this.pointer.x = ((event.clientX - rect.left) / rect.width) * this._logicalWidth;
+      this.pointer.y = ((event.clientY - rect.top) / rect.height) * this._logicalHeight;
+    }
+
+    _handlePointerDown(event) {
+      this._updatePointerCoords(event);
+      this.pointer.isDown = true;
+    }
+
+    _handlePointerMove(event) {
+      this._updatePointerCoords(event);
+    }
+
+    _handlePointerUp() {
+      this.pointer.isDown = false;
     }
 
     _handleKeyDown(event) {

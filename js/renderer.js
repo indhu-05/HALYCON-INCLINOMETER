@@ -75,12 +75,30 @@ window.HalcyonGame = window.HalcyonGame || {};
         Game.Collision.drawDebugColliders(ctx, state.entities.player);
       }
 
-      // 5. Player character moving across the sheltered cove
-      if (state.entities.player && Game.Player) {
-        Game.Player.drawPlayer(ctx, state.entities.player, state.totalTime, levelCfg);
+      // 5. Depth-sorted inclinometer rigs & player explorer
+      const drawables = [];
+      const rigs = state.entities.rigs || [];
+      if (Game.Rigs) {
+        rigs.forEach((rig) => {
+          drawables.push({
+            y: rig.y,
+            draw: () => Game.Rigs.drawRig(ctx, rig, state.activeRigId === rig.id, state.totalTime, levelCfg),
+          });
+        });
       }
+      if (state.entities.player && Game.Player) {
+        drawables.push({
+          y: state.entities.player.y,
+          draw: () => Game.Player.drawPlayer(ctx, state.entities.player, state.totalTime, levelCfg),
+        });
+      }
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach((item) => item.draw());
 
-      // 6. Contextual in-canvas play status pill
+      // 6. Live Rig Balance Status panel & contextual in-canvas play pills
+      if (Game.Rigs) {
+        Game.Rigs.drawRigStatusPanel(ctx, state, levelCfg);
+      }
       this._drawPlayingHudHint(ctx, state, levelCfg);
 
       // 7. Optional loop diagnostics overlay
@@ -236,7 +254,13 @@ window.HalcyonGame = window.HalcyonGame || {};
 
       ctx.font = '600 12px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = COLORS.TEXT_PRIMARY;
-      ctx.fillText(`TILT ${state.instrument.tiltAngle.toFixed(1)}°`, cx, readoutY + 18);
+      const activeRig = state.activeRigId
+        ? (state.entities.rigs || []).find((r) => r.id === state.activeRigId)
+        : null;
+      const readoutLabel = activeRig
+        ? `${activeRig.id} ${activeRig.tiltAngle.toFixed(1)}°`
+        : `TILT ${state.instrument.tiltAngle.toFixed(1)}°`;
+      ctx.fillText(readoutLabel, cx, readoutY + 18);
 
       ctx.restore();
     }
