@@ -406,7 +406,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     _drawCoastalPath(ctx, levelCfg, rng) {
       const p = levelCfg.palette;
       const isBeginner = levelCfg.id === 1;
-      const isRocky = levelCfg.id === 2;
+      const isRocky = levelCfg.id === 2 || levelCfg.id === 6;
       const isSteep = levelCfg.id === 5;
 
       // Left winding sandy trail (steepest on Level 5, wide on Level 1, narrow on Level 2)
