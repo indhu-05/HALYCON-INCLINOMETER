@@ -161,15 +161,29 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.completeRigs.textContent = `${rigSummary.balancedCount}/${rigSummary.totalRequired}`;
     dom.nextLevelBtn.textContent = isLastLevel ? 'New Expedition (Level 1) →' : `Next Zone (${state.level + 1}) →`;
 
-    // Sync level selector cards & CTA label
+    // Sync level selector cards, unlock/completed state & CTA label
+    const completedCount = state.progress ? state.progress.completedLevels.length : 0;
     dom.selectedLevelMeta.textContent =
-      `Level ${selectedLevelCfg.id} · ${selectedLevelCfg.depth} Depth · ${selectedLevelCfg.difficulty}`;
+      `Level ${selectedLevelCfg.id} · ${selectedLevelCfg.depth} · ${completedCount}/${LEVELS.length} Completed`;
     dom.startBtnLabel.textContent = `Start Dive — Level ${selectedLevelCfg.id}`;
 
     levelCards.forEach((card) => {
-      const isSelected = Number(card.dataset.levelId) === state.selectedLevel;
+      const lvlId = Number(card.dataset.levelId);
+      const isSelected = lvlId === state.selectedLevel;
+      const unlocked = Game.State.isLevelUnlocked(state, lvlId);
+      const completed = Game.State.isLevelCompleted(state, lvlId);
+
+      card.disabled = !unlocked;
       card.classList.toggle('selected', isSelected);
+      card.classList.toggle('locked', !unlocked);
+      card.classList.toggle('completed', completed);
       card.setAttribute('aria-checked', String(isSelected));
+
+      const diffEl = card.querySelector('.level-difficulty');
+      if (diffEl) {
+        const cfg = Game.State.getLevelConfig(lvlId);
+        diffEl.textContent = !unlocked ? '🔒 Locked' : completed ? `✓ ${cfg.difficulty}` : cfg.difficulty;
+      }
     });
 
     // Status dot

@@ -526,6 +526,24 @@ body {
   opacity: 1;
 }
 
+.level-card.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  background: var(--glass-card);
+  border-color: var(--glass-border);
+}
+
+.level-card.completed .level-difficulty {
+  color: #2ee68a;
+  border-color: rgba(46, 230, 138, 0.35);
+  background: rgba(46, 230, 138, 0.12);
+}
+
 .level-card-top {
   display: flex;
   align-items: center;

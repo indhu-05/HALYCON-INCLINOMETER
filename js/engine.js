@@ -114,6 +114,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
       this.state.completionBlockedTimer = 0;
       this.state.completionBlockedMessage = '';
+      Game.State.markLevelCompleted(this.state, this.state.level);
       if (Game.Audio) {
         Game.Audio.playLevelCompleteFanfare(this.state.level >= Game.Config.LEVELS.length);
       }

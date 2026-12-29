@@ -27,6 +27,29 @@ window.HalcyonGame = window.HalcyonGame || {};
     }
   }
 
+  function loadProgress() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEYS.PROGRESS);
+      if (!raw) return { highestUnlocked: 1, completedLevels: [] };
+      const parsed = JSON.parse(raw);
+      const highestUnlocked = Math.max(1, Math.min(LEVELS.length, Number(parsed.highestUnlocked) || 1));
+      const completedLevels = Array.isArray(parsed.completedLevels)
+        ? parsed.completedLevels.filter((id) => Number.isInteger(id) && id >= 1 && id <= LEVELS.length)
+        : [];
+      return { highestUnlocked, completedLevels };
+    } catch {
+      return { highestUnlocked: 1, completedLevels: [] };
+    }
+  }
+
+  function saveProgress(progress) {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(progress));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function getLevelConfig(levelId) {
     return LEVELS.find((lvl) => lvl.id === levelId) || LEVELS[0];
   }
@@ -42,6 +65,7 @@ window.HalcyonGame = window.HalcyonGame || {};
       // Core player / session metrics
       score: DEFAULTS.SCORE,
       highScore: loadHighScore(),
+      progress: loadProgress(),
       selectedLevel: DEFAULTS.LEVEL,
       level: DEFAULTS.LEVEL,
       lives: DEFAULTS.LIVES,
@@ -97,8 +121,33 @@ window.HalcyonGame = window.HalcyonGame || {};
     };
   }
 
+  function isLevelUnlocked(state, levelId) {
+    return !state.progress || levelId <= state.progress.highestUnlocked;
+  }
+
+  function isLevelCompleted(state, levelId) {
+    return Boolean(state.progress && state.progress.completedLevels.includes(levelId));
+  }
+
+  function markLevelCompleted(state, levelId) {
+    if (!state.progress) {
+      state.progress = { highestUnlocked: 1, completedLevels: [] };
+    }
+    if (!state.progress.completedLevels.includes(levelId)) {
+      state.progress.completedLevels.push(levelId);
+    }
+    if (levelId >= state.progress.highestUnlocked && levelId < LEVELS.length) {
+      state.progress.highestUnlocked = levelId + 1;
+    }
+    saveProgress(state.progress);
+  }
+
   function selectLevel(state, levelId) {
-    const config = getLevelConfig(Number(levelId));
+    const id = Number(levelId);
+    if (!isLevelUnlocked(state, id)) {
+      return getLevelConfig(state.selectedLevel);
+    }
+    const config = getLevelConfig(id);
     state.selectedLevel = config.id;
     state.level = config.id;
     if (Game.Rigs) {
@@ -167,10 +216,15 @@ window.HalcyonGame = window.HalcyonGame || {};
     createInitialState,
     resetSessionState,
     selectLevel,
+    isLevelUnlocked,
+    isLevelCompleted,
+    markLevelCompleted,
     getLevelConfig,
     setPhase,
     addScore,
     loadHighScore,
     saveHighScore,
+    loadProgress,
+    saveProgress,
   };
 })(window.HalcyonGame);

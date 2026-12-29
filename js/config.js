@@ -353,6 +353,7 @@ window.HalcyonGame.Config = Object.freeze({
 
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
+    PROGRESS: 'halcyon_inclinometer_progress_v1',
   }),
 
   // Tidepool ocean visual palette for canvas rendering.
