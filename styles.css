@@ -240,6 +240,18 @@ body {
   color: var(--seafoam-pale);
 }
 
+.thermal-badge.expansion {
+  background: rgba(244, 162, 97, 0.16);
+  border-color: rgba(244, 162, 97, 0.5);
+  color: #f6d28b;
+}
+
+.thermal-badge.contraction {
+  background: rgba(92, 225, 230, 0.14);
+  border-color: rgba(92, 225, 230, 0.45);
+  color: #5ce1e6;
+}
+
 /* ---------- CANVAS STAGE ---------- */
 .stage-container {
   flex: 1 1 auto;

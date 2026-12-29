@@ -213,11 +213,12 @@ window.HalcyonGame = window.HalcyonGame || {};
           }
         }
 
-        // Subtle living ocean swell gently nudges uncalibrated rigs
+        // Subtle living ocean swell & ambient thermal expansion/contraction gently nudge uncalibrated rigs
         if (!rig.isInteracting && !rig.isLockedBalanced) {
           const swellForce = Math.sin(state.totalTime * levelCfg.swellFreq * 0.7 + rig.swellPhase);
           const nudge = swellForce * (0.55 + levelCfg.id * 0.38) * dt;
-          rig.tiltAngle += nudge;
+          const thermal = state.environment ? state.environment.thermalDrift * dt : 0;
+          rig.tiltAngle += nudge + thermal;
         }
       }
 

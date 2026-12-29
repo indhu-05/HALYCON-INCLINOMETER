@@ -143,6 +143,10 @@ window.HalcyonGame = window.HalcyonGame || {};
       this.state.totalTime += dt;
       this.state.frameCount += 1;
 
+      if (Game.Temperature) {
+        Game.Temperature.updateTemperature(this.state, Game.State.getLevelConfig(this.state.level));
+      }
+
       this._updateFps(dt);
       this._update(dt);
       this.renderer.render(this.state);

@@ -56,6 +56,11 @@ window.HalcyonGame = window.HalcyonGame || {};
       // Display toggles
       showDiagnostics: DEFAULTS.SHOW_DIAGNOSTICS,
 
+      // Ambient environment (Phase 8 temperature cycle)
+      environment: Game.Temperature
+        ? Game.Temperature.createEnvironmentState()
+        : { temperatureC: 20.0, tempPhase: 'EXPANSION', thermalDrift: 0 },
+
       // World bounds & inclinometer state
       world: {
         width: CANVAS.WIDTH,

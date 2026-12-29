@@ -227,6 +227,16 @@ window.HalcyonGame.Config = Object.freeze({
     TIP_RESET_TIME: 1.8,     // Seconds before a tipped load rights itself
   }),
 
+  // Ambient temperature cycle (Phase 8).
+  TEMPERATURE: Object.freeze({
+    BASE_C: 20.0,
+    AMPLITUDE_C: 5.5,       // Swings between ~14.5°C and ~25.5°C
+    CYCLE_SPEED: 0.22,      // Radians per second
+    THERMAL_DRIFT_DEG: 0.45, // Subtle deg/s nudge on inclinometer balance
+    PHASE_EXPANSION: 'EXPANSION',
+    PHASE_CONTRACTION: 'CONTRACTION',
+  }),
+
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
   }),

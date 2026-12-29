@@ -28,6 +28,8 @@ window.HalcyonGame = window.HalcyonGame || {};
       hudLevel: document.getElementById('hudLevel'),
       hudLevelName: document.getElementById('hudLevelName'),
       hudLives: document.getElementById('hudLives'),
+      hudTemp: document.getElementById('hudTemp'),
+      hudTempPhase: document.getElementById('hudTempPhase'),
       hudPhase: document.getElementById('hudPhase'),
 
       menuOverlay: document.getElementById('menuOverlay'),
@@ -110,6 +112,12 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.hudLevel.textContent = String(state.level);
     dom.hudLevelName.textContent = activeLevelCfg.name;
     dom.hudLives.textContent = String(state.lives);
+    if (state.environment) {
+      dom.hudTemp.textContent = `${state.environment.temperatureC.toFixed(1)}°C`;
+      dom.hudTempPhase.textContent = state.environment.tempPhase;
+      dom.hudTempPhase.classList.toggle('expansion', state.environment.tempPhase === 'EXPANSION');
+      dom.hudTempPhase.classList.toggle('contraction', state.environment.tempPhase === 'CONTRACTION');
+    }
     dom.hudPhase.textContent = state.phase;
 
     dom.metaResolution.textContent = `${CANVAS.WIDTH}×${CANVAS.HEIGHT}`;
