@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halcyon Inclinometer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span class="brand-title">HALCYON INCLINOMETER</span>
+        <span class="phase-tag">PHASE 1</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-item">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="hudScore">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">BEST</span>
+          <span class="stat-value" id="hudHighScore">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">LEVEL</span>
+          <span class="stat-value" id="hudLevel">1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">LIVES</span>
+          <span class="stat-value" id="hudLives">3</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">STATE</span>
+          <span class="stat-value stat-badge" id="hudPhase">MENU</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Canvas Stage -->
+    <main class="stage-container">
+      <div class="canvas-frame" id="canvasFrame">
+        <canvas id="gameCanvas" width="960" height="540" aria-label="Halcyon Inclinometer game canvas">
+          Your browser does not support the HTML5 Canvas element.
+        </canvas>
+
+        <!-- Start / Menu Overlay -->
+        <section class="overlay" id="menuOverlay" aria-label="Start menu">
+          <div class="overlay-card">
+            <p class="overlay-eyebrow">2D CANVAS ENGINE READY</p>
+            <h1 class="overlay-title">Halcyon Inclinometer</h1>
+            <p class="overlay-subtitle">
+              Phase 1 setup complete: responsive canvas, fixed-clamped game loop,
+              input manager, and modular game state.
+            </p>
+            <button class="btn btn-primary" id="startBtn" type="button">
+              Start Game
+            </button>
+            <p class="overlay-hint">
+              Press <kbd>Enter</kbd> or <kbd>Space</kbd> to start &middot;
+              <kbd>P</kbd> to pause &middot; <kbd>I</kbd> for loop diagnostics
+            </p>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay hidden" id="pauseOverlay" aria-label="Game paused">
+          <div class="overlay-card">
+            <p class="overlay-eyebrow">SIMULATION HALTED</p>
+            <h2 class="overlay-title">Paused</h2>
+            <div class="overlay-actions">
+              <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
+              <button class="btn btn-secondary" id="pauseRestartBtn" type="button">Restart</button>
+            </div>
+            <p class="overlay-hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section class="overlay hidden" id="gameOverOverlay" aria-label="Game over">
+          <div class="overlay-card">
+            <p class="overlay-eyebrow">RUN COMPLETE</p>
+            <h2 class="overlay-title">Game Over</h2>
+            <p class="overlay-subtitle">
+              Final Score: <strong id="finalScore">0</strong> &middot;
+              Best: <strong id="finalHighScore">0</strong>
+            </p>
+            <div class="overlay-actions">
+              <button class="btn btn-primary" id="restartBtn" type="button">Play Again</button>
+              <button class="btn btn-secondary" id="menuBtn" type="button">Main Menu</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Bar -->
+    <footer class="controls-bar">
+      <div class="controls-group">
+        <button class="btn btn-ghost" id="togglePauseBtn" type="button" disabled>Pause</button>
+        <button class="btn btn-ghost" id="toggleDebugBtn" type="button">Diagnostics: ON</button>
+        <button class="btn btn-ghost" id="quickResetBtn" type="button" disabled>Reset</button>
+      </div>
+      <div class="controls-meta">
+        <span>Logical Resolution: <strong id="metaResolution">960×540</strong></span>
+        <span class="divider">&bull;</span>
+        <span>Loop: <strong id="metaFps">0 FPS</strong></span>
+        <span class="divider">&bull;</span>
+        <span>Time: <strong id="metaTime">00:00.0</strong></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Ordered modular scripts (works over both file:// and http://) -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

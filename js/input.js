@@ -1,0 +1,96 @@
+/**
+ * js/input.js
+ * Lightweight keyboard & pointer input manager.
+ * Tracks continuously held keys and dispatches one-shot action callbacks.
+ */
+window.HalcyonGame = window.HalcyonGame || {};
+
+(function (Game) {
+  'use strict';
+
+  const PREVENT_DEFAULT_CODES = new Set([
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'Space',
+  ]);
+
+  class InputManager {
+    /**
+     * @param {Object} [actions]
+     * @param {Function} [actions.onTogglePause]
+     * @param {Function} [actions.onConfirm]
+     * @param {Function} [actions.onToggleDiagnostics]
+     */
+    constructor(actions = {}) {
+      this.actions = actions;
+      this.pressedKeys = new Set();
+      this.pointer = { x: 0, y: 0, isDown: false };
+
+      this._onKeyDown = this._handleKeyDown.bind(this);
+      this._onKeyUp = this._handleKeyUp.bind(this);
+      this._onBlur = this._handleBlur.bind(this);
+    }
+
+    attach() {
+      window.addEventListener('keydown', this._onKeyDown);
+      window.addEventListener('keyup', this._onKeyUp);
+      window.addEventListener('blur', this._onBlur);
+    }
+
+    detach() {
+      window.removeEventListener('keydown', this._onKeyDown);
+      window.removeEventListener('keyup', this._onKeyUp);
+      window.removeEventListener('blur', this._onBlur);
+      this.pressedKeys.clear();
+    }
+
+    isKeyDown(code) {
+      return this.pressedKeys.has(code);
+    }
+
+    /**
+     * Convenience helper for horizontal axis (-1, 0, +1) ready for Phase 2.
+     */
+    getHorizontalAxis() {
+      const left = this.isKeyDown('ArrowLeft') || this.isKeyDown('KeyA');
+      const right = this.isKeyDown('ArrowRight') || this.isKeyDown('KeyD');
+      if (left === right) return 0;
+      return right ? 1 : -1;
+    }
+
+    _handleKeyDown(event) {
+      const { code, repeat } = event;
+
+      if (PREVENT_DEFAULT_CODES.has(code)) {
+        event.preventDefault();
+      }
+
+      this.pressedKeys.add(code);
+
+      // Ignore auto-repeated keydown events for toggle/confirm actions
+      if (repeat) return;
+
+      if ((code === 'KeyP' || code === 'Escape') && this.actions.onTogglePause) {
+        this.actions.onTogglePause();
+      } else if ((code === 'Enter' || code === 'Space') && this.actions.onConfirm) {
+        this.actions.onConfirm();
+      } else if (code === 'KeyI' && this.actions.onToggleDiagnostics) {
+        this.actions.onToggleDiagnostics();
+      }
+    }
+
+    _handleKeyUp(event) {
+      this.pressedKeys.delete(event.code);
+    }
+
+    _handleBlur() {
+      // Clear stuck keys when the user switches tabs or windows
+      this.pressedKeys.clear();
+      this.pointer.isDown = false;
+    }
+  }
+
+  Game.InputManager = InputManager;
+})(window.HalcyonGame);
