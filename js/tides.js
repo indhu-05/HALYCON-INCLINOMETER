@@ -117,6 +117,33 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.closePath();
     ctx.fill();
 
+    // 1b. Moving tidepool areas & eddy-blocked center route on Level 4 (Shifting Waters)
+    if (levelCfg && levelCfg.id === 4) {
+      const shiftX = Math.sin(t * 0.65) * 44;
+      const shiftY = Math.cos(t * 0.5) * 14;
+      const poolR = 38 + tide * 14;
+
+      [
+        { x: 380 + shiftX, y: 446 + shiftY },
+        { x: 580 - shiftX, y: 442 - shiftY },
+      ].forEach((mp) => {
+        ctx.fillStyle = 'rgba(28, 140, 150, 0.24)';
+        ctx.strokeStyle = 'rgba(176, 238, 236, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(mp.x, mp.y, poolR, poolR * 0.48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Alternate path cue above the eddy-blocked center
+      ctx.font = '600 9px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(92, 225, 230, 0.78)';
+      ctx.textAlign = 'center';
+      ctx.fillText('ALT PATH →', 175, 290);
+      ctx.fillText('← ALT PATH', 785, 286);
+    }
+
     // 2. Swirling moon-tide eddies
     EDDIES.forEach((eddy, idx) => {
       const spin = t * 1.4 * eddy.dir + idx;

@@ -142,13 +142,13 @@ window.HalcyonGame.Config = Object.freeze({
     }),
     Object.freeze({
       id: 4,
-      name: 'Abyssal Trench',
+      name: 'Shifting Waters',
       depth: '68m',
       difficulty: 'Expert',
       accent: '#ff7b6b',
       swellDeg: 15.0,
       swellFreq: 2.0,
-      description: 'Deep ocean rollers test precision horizon control.',
+      description: 'Moving tidepools, eddy-blocked routes, and 4-rig expert balance.',
       palette: Object.freeze({
         skyTop: '#061a26',
         skyMid: '#103445',
