@@ -72,13 +72,13 @@ window.HalcyonGame.Config = Object.freeze({
     }),
     Object.freeze({
       id: 2,
-      name: 'Kelp Lagoon',
+      name: 'Rocky Tidepool',
       depth: '14m',
-      difficulty: 'Steady',
+      difficulty: 'Moderate',
       accent: '#2ec4b6',
-      swellDeg: 6.5,
-      swellFreq: 1.15,
-      description: 'Swaying kelp currents that nudge your balance.',
+      swellDeg: 7.0,
+      swellFreq: 1.25,
+      description: 'Two rigs, narrow rocky paths, and load balance challenges.',
       palette: Object.freeze({
         skyTop: '#1d5669',
         skyMid: '#438e96',

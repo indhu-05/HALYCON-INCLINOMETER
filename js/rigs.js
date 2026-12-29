@@ -15,10 +15,10 @@ window.HalcyonGame = window.HalcyonGame || {};
   const RIG_BLUEPRINTS = Object.freeze([
     // Beginner Cove (Level 1): single central tidepool rig for learning movement & plumb-bob balancing
     Object.freeze({ id: 'ALPHA', x: 480, y: 332, baseTilt: -14.0, minLevel: 1, maxLevel: 1, surface: 'shore', required: true }),
-    // Standard & advanced zones (Levels 2–4): multi-rig cove
+    // Rocky Tidepool (Level 2) & advanced zones (Levels 3–4)
     Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 2, surface: 'shore', required: true }),
     Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 2, surface: 'water', required: true }),
-    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 2, surface: 'path', required: true }),
+    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 3, surface: 'path', required: true }),
     Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 3, surface: 'shore', required: true }),
   ]);
 
