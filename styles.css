@@ -205,28 +205,70 @@ body {
 .hud-stats {
   display: flex;
   align-items: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-width: 48px;
+  min-width: 44px;
+}
+
+.hud-chip {
+  align-items: flex-start;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: rgba(184, 242, 230, 0.05);
+  border: 1px solid rgba(184, 242, 230, 0.14);
 }
 
 .stat-label {
-  font-size: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.58rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--text-muted);
 }
 
 .stat-value {
   font-family: var(--font-mono);
-  font-size: 0.98rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-pearl);
+}
+
+.hud-obj-text {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--seafoam-pale);
+}
+
+.stat-sub {
+  font-size: 0.58rem;
+  padding: 1px 6px;
+}
+
+.tide-badge {
+  background: rgba(46, 196, 182, 0.14);
+  border-color: rgba(46, 196, 182, 0.45);
+  color: #b8f2e6;
+}
+
+.balance-ok {
+  background: rgba(46, 230, 138, 0.16);
+  border-color: rgba(46, 230, 138, 0.55);
+  color: #2ee68a;
+}
+
+.balance-warn {
+  background: rgba(255, 90, 95, 0.16);
+  border-color: rgba(255, 90, 95, 0.55);
+  color: #ffb3b5;
 }
 
 .stat-badge {

@@ -38,6 +38,43 @@
       </div>
 
       <div class="hud-stats">
+        <div class="stat-item hud-chip">
+          <span class="stat-label">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v3.5l2.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            TIMER
+          </span>
+          <span class="stat-value" id="hudTimer">00:00.0</span>
+        </div>
+        <div class="stat-item hud-chip">
+          <span class="stat-label">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M2 12h12M8 3v9M4 6h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            BALANCE
+          </span>
+          <span class="stat-value stat-badge" id="hudBalance">0/3</span>
+        </div>
+        <div class="stat-item hud-chip hud-objective">
+          <span class="stat-label">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+            OBJECTIVE
+          </span>
+          <span class="stat-value hud-obj-text" id="hudObjective">Balance all rigs</span>
+        </div>
+        <div class="stat-item hud-chip">
+          <span class="stat-label">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M8 2.5v7.2a2.3 2.3 0 1 0 2 0V2.5a1 1 0 0 0-2 0Z" stroke="currentColor" stroke-width="1.4"/></svg>
+            TEMP
+          </span>
+          <span class="stat-value" id="hudTemp">20.0°C</span>
+          <span class="stat-sub stat-badge thermal-badge" id="hudTempPhase">EXPANSION</span>
+        </div>
+        <div class="stat-item hud-chip">
+          <span class="stat-label">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M2 9c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 2.5-1.2 3-.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 12c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 2.5-1.2 3-.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/></svg>
+            TIDE
+          </span>
+          <span class="stat-value" id="hudTide">72%</span>
+          <span class="stat-sub stat-badge tide-badge" id="hudTidePhase">RECEDING</span>
+        </div>
         <div class="stat-item">
           <span class="stat-label">SCORE</span>
           <span class="stat-value" id="hudScore">0</span>
@@ -51,21 +88,10 @@
           <span class="stat-value" id="hudLevel">1</span>
         </div>
         <div class="stat-item">
-          <span class="stat-label">LIVES</span>
-          <span class="stat-value" id="hudLives">3</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">TEMP</span>
-          <span class="stat-value" id="hudTemp">20.0°C</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">THERMAL</span>
-          <span class="stat-value stat-badge thermal-badge" id="hudTempPhase">EXPANSION</span>
-        </div>
-        <div class="stat-item">
           <span class="stat-label">STATE</span>
           <span class="stat-value stat-badge" id="hudPhase">MENU</span>
         </div>
+        <span id="hudLives" hidden>3</span>
       </div>
     </header>
 

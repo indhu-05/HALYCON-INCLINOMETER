@@ -28,8 +28,13 @@ window.HalcyonGame = window.HalcyonGame || {};
       hudLevel: document.getElementById('hudLevel'),
       hudLevelName: document.getElementById('hudLevelName'),
       hudLives: document.getElementById('hudLives'),
+      hudTimer: document.getElementById('hudTimer'),
+      hudBalance: document.getElementById('hudBalance'),
+      hudObjective: document.getElementById('hudObjective'),
       hudTemp: document.getElementById('hudTemp'),
       hudTempPhase: document.getElementById('hudTempPhase'),
+      hudTide: document.getElementById('hudTide'),
+      hudTidePhase: document.getElementById('hudTidePhase'),
       hudPhase: document.getElementById('hudPhase'),
 
       menuOverlay: document.getElementById('menuOverlay'),
@@ -112,11 +117,29 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.hudLevel.textContent = String(state.level);
     dom.hudLevelName.textContent = activeLevelCfg.name;
     dom.hudLives.textContent = String(state.lives);
+    dom.hudTimer.textContent = formatTime(state.elapsedTime);
+
+    const rigSummary = Game.Rigs
+      ? Game.Rigs.getBalanceSummary(state.entities.rigs)
+      : { balancedCount: 0, totalRequired: 0, allBalanced: false };
+
+    dom.hudBalance.textContent = `${rigSummary.balancedCount}/${rigSummary.totalRequired} ${rigSummary.allBalanced ? 'OK' : 'UNBAL'}`;
+    dom.hudBalance.classList.toggle('balance-ok', rigSummary.allBalanced);
+    dom.hudBalance.classList.toggle('balance-warn', !rigSummary.allBalanced);
+
+    dom.hudObjective.textContent = rigSummary.allBalanced
+      ? 'All balanced — Press Enter!'
+      : `Balance ${rigSummary.totalRequired} rigs (${rigSummary.balancedCount}/${rigSummary.totalRequired})`;
+
     if (state.environment) {
       dom.hudTemp.textContent = `${state.environment.temperatureC.toFixed(1)}°C`;
       dom.hudTempPhase.textContent = state.environment.tempPhase;
       dom.hudTempPhase.classList.toggle('expansion', state.environment.tempPhase === 'EXPANSION');
       dom.hudTempPhase.classList.toggle('contraction', state.environment.tempPhase === 'CONTRACTION');
+    }
+    if (state.tides) {
+      dom.hudTide.textContent = `${Math.round(state.tides.level * 100)}%`;
+      dom.hudTidePhase.textContent = state.tides.phaseLabel;
     }
     dom.hudPhase.textContent = state.phase;
 
@@ -126,10 +149,6 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     dom.finalScore.textContent = String(state.score);
     dom.finalHighScore.textContent = String(state.highScore);
-
-    const rigSummary = Game.Rigs
-      ? Game.Rigs.getBalanceSummary(state.entities.rigs)
-      : { balancedCount: 0, totalRequired: 0, allBalanced: false };
 
     const isLastLevel = state.level >= LEVELS.length;
     dom.completeTitle.textContent = isLastLevel
