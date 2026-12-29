@@ -117,8 +117,8 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.closePath();
     ctx.fill();
 
-    // 1b. Moving tidepool areas & eddy-blocked center route on Level 4 (Shifting Waters)
-    if (levelCfg && levelCfg.id === 4) {
+    // 1b. Moving tidepool areas & eddy-blocked center route on Levels 4 & 7
+    if (levelCfg && (levelCfg.id === 4 || levelCfg.id === 7)) {
       const shiftX = Math.sin(t * 0.65) * 44;
       const shiftY = Math.cos(t * 0.5) * 14;
       const poolR = 38 + tide * 14;

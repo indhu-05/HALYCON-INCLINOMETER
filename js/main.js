@@ -151,13 +151,14 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.finalHighScore.textContent = String(state.highScore);
 
     const isLastLevel = state.level >= LEVELS.length;
+    dom.levelCompleteOverlay.querySelector('.compact-panel').classList.toggle('master-complete-panel', isLastLevel);
     dom.completeTitle.textContent = isLastLevel
-      ? 'Expedition Complete'
+      ? 'Tidepool Master — Expedition Complete'
       : `${activeLevelCfg.name} Balanced`;
     dom.completeScore.textContent = String(state.score);
     dom.completeHighScore.textContent = String(state.highScore);
     dom.completeRigs.textContent = `${rigSummary.balancedCount}/${rigSummary.totalRequired}`;
-    dom.nextLevelBtn.textContent = isLastLevel ? 'Play Again (Level 1) →' : `Next Zone (${state.level + 1}) →`;
+    dom.nextLevelBtn.textContent = isLastLevel ? 'New Expedition (Level 1) →' : `Next Zone (${state.level + 1}) →`;
 
     // Sync level selector cards & CTA label
     dom.selectedLevelMeta.textContent =
