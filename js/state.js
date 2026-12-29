@@ -69,9 +69,11 @@ window.HalcyonGame = window.HalcyonGame || {};
         targetAngle: 0,
       },
 
-      // Active rig tracking for Phase 5
+      // Active rig tracking & level completion gate (Phase 6)
       activeRigId: null,
       allRigsBalanced: false,
+      completionBlockedTimer: 0,
+      completionBlockedMessage: '',
 
       // Reserved entity buckets (player & rigs spawned immediately for Cove presence)
       entities: {
@@ -107,6 +109,8 @@ window.HalcyonGame = window.HalcyonGame || {};
     state.elapsedTime = 0;
     state.activeRigId = null;
     state.allRigsBalanced = false;
+    state.completionBlockedTimer = 0;
+    state.completionBlockedMessage = '';
 
     state.instrument.tiltAngle = DEFAULTS.TILT_ANGLE;
     state.instrument.angularVelocity = 0;
@@ -126,7 +130,10 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     state.phase = nextPhase;
 
-    if (nextPhase === GAME_STATES.GAME_OVER && state.score > state.highScore) {
+    if (
+      (nextPhase === GAME_STATES.GAME_OVER || nextPhase === GAME_STATES.LEVEL_COMPLETE) &&
+      state.score > state.highScore
+    ) {
       state.highScore = state.score;
       saveHighScore(state.highScore);
     }

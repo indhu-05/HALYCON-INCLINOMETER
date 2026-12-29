@@ -78,11 +78,20 @@ window.HalcyonGame = window.HalcyonGame || {};
       // 5. Depth-sorted inclinometer rigs & player explorer
       const drawables = [];
       const rigs = state.entities.rigs || [];
+      const alertUnbalanced = state.completionBlockedTimer > 0;
       if (Game.Rigs) {
         rigs.forEach((rig) => {
           drawables.push({
             y: rig.y,
-            draw: () => Game.Rigs.drawRig(ctx, rig, state.activeRigId === rig.id, state.totalTime, levelCfg),
+            draw: () =>
+              Game.Rigs.drawRig(
+                ctx,
+                rig,
+                state.activeRigId === rig.id,
+                state.totalTime,
+                levelCfg,
+                alertUnbalanced
+              ),
           });
         });
       }
@@ -139,12 +148,18 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Inner tidepool ring pulse
+      const activeRig = state.activeRigId
+        ? (state.entities.rigs || []).find((r) => r.id === state.activeRigId)
+        : null;
+      const activeStatus = activeRig && Game.Rigs ? Game.Rigs.getRigStatus(activeRig) : null;
+      const dialAccent = activeStatus ? activeStatus.color : levelCfg.accent;
+
+      // Inner tidepool ring pulse (GREEN balanced / RED unbalanced when near a rig)
       ctx.beginPath();
       ctx.arc(0, 0, radius - 22, 0, Math.PI * 2);
-      ctx.strokeStyle = levelCfg.accent;
-      ctx.globalAlpha = baseAlpha * (0.2 + pulse * 0.2);
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = dialAccent;
+      ctx.globalAlpha = baseAlpha * (0.24 + pulse * 0.24);
+      ctx.lineWidth = activeStatus ? 2.0 : 1.25;
       ctx.stroke();
       ctx.globalAlpha = baseAlpha;
 
@@ -181,7 +196,7 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.lineTo(-24, 0);
       ctx.moveTo(24, 0);
       ctx.lineTo(radius - 30, 0);
-      ctx.strokeStyle = levelCfg.accent;
+      ctx.strokeStyle = dialAccent;
       ctx.lineWidth = 2.4;
       ctx.stroke();
 
@@ -241,24 +256,27 @@ window.HalcyonGame = window.HalcyonGame || {};
         34
       );
 
-      // Subtle tilt readout nestled cleanly over the lower cove shore
-      const readoutW = 148;
+      // Subtle tilt & plumb-bob readout nestled cleanly over the lower cove shore
+      const activeRig = state.activeRigId
+        ? (state.entities.rigs || []).find((r) => r.id === state.activeRigId)
+        : null;
+      const activeStatus = activeRig && Game.Rigs ? Game.Rigs.getRigStatus(activeRig) : null;
+
+      const readoutW = activeRig ? 268 : 158;
       const readoutH = 28;
       const readoutY = state.world.height - 46;
-      ctx.fillStyle = 'rgba(4, 24, 33, 0.66)';
-      ctx.strokeStyle = 'rgba(184, 242, 230, 0.28)';
+      ctx.fillStyle = 'rgba(4, 24, 33, 0.78)';
+      ctx.strokeStyle = activeStatus ? activeStatus.color : 'rgba(184, 242, 230, 0.28)';
+      ctx.lineWidth = activeStatus ? 1.4 : 1;
       ctx.beginPath();
       ctx.roundRect(cx - readoutW / 2, readoutY, readoutW, readoutH, 999);
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = '600 12px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
-      ctx.fillStyle = COLORS.TEXT_PRIMARY;
-      const activeRig = state.activeRigId
-        ? (state.entities.rigs || []).find((r) => r.id === state.activeRigId)
-        : null;
+      ctx.font = '600 11.5px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = activeStatus ? activeStatus.color : COLORS.TEXT_PRIMARY;
       const readoutLabel = activeRig
-        ? `${activeRig.id} ${activeRig.tiltAngle.toFixed(1)}°`
+        ? `${activeRig.id}  TILT ${activeRig.tiltAngle.toFixed(1)}°  BOB ${activeRig.bobAngle.toFixed(1)}°  ${activeStatus.label}`
         : `TILT ${state.instrument.tiltAngle.toFixed(1)}°`;
       ctx.fillText(readoutLabel, cx, readoutY + 18);
 

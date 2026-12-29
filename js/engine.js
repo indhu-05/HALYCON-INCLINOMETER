@@ -92,6 +92,40 @@ window.HalcyonGame = window.HalcyonGame || {};
       this.onStateChange(this.state);
     }
 
+    /**
+     * Enforces Phase 6 rule: prevents level completion until ALL required rigs
+     * report GREEN / BALANCED (both tilt and plumb-bob angle within tolerance).
+     */
+    attemptLevelComplete() {
+      if (this.state.phase !== GAME_STATES.PLAYING) return { allowed: false };
+
+      const summary = Game.Rigs
+        ? Game.Rigs.getBalanceSummary(this.state.entities.rigs)
+        : { balancedCount: 0, totalRequired: 0, allBalanced: true, remainingIds: [] };
+
+      if (!summary.allBalanced) {
+        const missing = summary.remainingIds.join(', ');
+        this.state.completionBlockedTimer = 2.6;
+        this.state.completionBlockedMessage = `LEVEL LOCKED — BALANCE: ${missing}`;
+        this.onStateChange(this.state);
+        return { allowed: false, ...summary };
+      }
+
+      this.state.completionBlockedTimer = 0;
+      this.state.completionBlockedMessage = '';
+      Game.State.setPhase(this.state, GAME_STATES.LEVEL_COMPLETE);
+      this.onStateChange(this.state);
+      return { allowed: true, ...summary };
+    }
+
+    nextLevel() {
+      const levels = Game.Config.LEVELS;
+      const nextId = this.state.selectedLevel < levels.length ? this.state.selectedLevel + 1 : 1;
+      Game.State.selectLevel(this.state, nextId);
+      Game.State.resetSessionState(this.state, GAME_STATES.PLAYING);
+      this.onStateChange(this.state);
+    }
+
     toggleDiagnostics() {
       this.state.showDiagnostics = !this.state.showDiagnostics;
       this.onStateChange(this.state);
@@ -146,6 +180,13 @@ window.HalcyonGame = window.HalcyonGame || {};
       }
 
       this.state.elapsedTime += dt;
+
+      if (this.state.completionBlockedTimer > 0) {
+        this.state.completionBlockedTimer = Math.max(0, this.state.completionBlockedTimer - dt);
+        if (this.state.completionBlockedTimer === 0) {
+          this.state.completionBlockedMessage = '';
+        }
+      }
 
       // Update player smooth 4-way movement & collision detection
       const player = this.state.entities.player;

@@ -33,7 +33,12 @@ window.HalcyonGame = window.HalcyonGame || {};
       menuOverlay: document.getElementById('menuOverlay'),
       instructionsOverlay: document.getElementById('instructionsOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
+      levelCompleteOverlay: document.getElementById('levelCompleteOverlay'),
       gameOverOverlay: document.getElementById('gameOverOverlay'),
+      completeTitle: document.getElementById('completeTitle'),
+      completeScore: document.getElementById('completeScore'),
+      completeHighScore: document.getElementById('completeHighScore'),
+      completeRigs: document.getElementById('completeRigs'),
       finalScore: document.getElementById('finalScore'),
       finalHighScore: document.getElementById('finalHighScore'),
 
@@ -51,10 +56,14 @@ window.HalcyonGame = window.HalcyonGame || {};
       resumeBtn: document.getElementById('resumeBtn'),
       pauseRestartBtn: document.getElementById('pauseRestartBtn'),
       pauseMenuBtn: document.getElementById('pauseMenuBtn'),
+      nextLevelBtn: document.getElementById('nextLevelBtn'),
+      completeReplayBtn: document.getElementById('completeReplayBtn'),
+      completeMenuBtn: document.getElementById('completeMenuBtn'),
       restartBtn: document.getElementById('restartBtn'),
       menuBtn: document.getElementById('menuBtn'),
 
       togglePauseBtn: document.getElementById('togglePauseBtn'),
+      completeLevelBtn: document.getElementById('completeLevelBtn'),
       toggleDebugBtn: document.getElementById('toggleDebugBtn'),
       quickResetBtn: document.getElementById('quickResetBtn'),
 
@@ -110,6 +119,19 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.finalScore.textContent = String(state.score);
     dom.finalHighScore.textContent = String(state.highScore);
 
+    const rigSummary = Game.Rigs
+      ? Game.Rigs.getBalanceSummary(state.entities.rigs)
+      : { balancedCount: 0, totalRequired: 0, allBalanced: false };
+
+    const isLastLevel = state.level >= LEVELS.length;
+    dom.completeTitle.textContent = isLastLevel
+      ? 'Expedition Complete'
+      : `${activeLevelCfg.name} Balanced`;
+    dom.completeScore.textContent = String(state.score);
+    dom.completeHighScore.textContent = String(state.highScore);
+    dom.completeRigs.textContent = `${rigSummary.balancedCount}/${rigSummary.totalRequired}`;
+    dom.nextLevelBtn.textContent = isLastLevel ? 'Play Again (Level 1) →' : `Next Zone (${state.level + 1}) →`;
+
     // Sync level selector cards & CTA label
     dom.selectedLevelMeta.textContent =
       `Level ${selectedLevelCfg.id} · ${selectedLevelCfg.depth} Depth · ${selectedLevelCfg.difficulty}`;
@@ -134,6 +156,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     // Overlays
     dom.menuOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.MENU);
     dom.pauseOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.PAUSED);
+    dom.levelCompleteOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.LEVEL_COMPLETE);
     dom.gameOverOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.GAME_OVER);
     dom.instructionsOverlay.classList.toggle('hidden', !state.instructionsOpen);
 
@@ -143,6 +166,15 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.quickResetBtn.disabled = state.phase === GAME_STATES.MENU;
     dom.togglePauseBtn.textContent = state.phase === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
     dom.toggleDebugBtn.textContent = `Diagnostics: ${state.showDiagnostics ? 'ON' : 'OFF'}`;
+
+    // Complete Level Gate button (stays clickable in PLAYING to demonstrate block if unbalanced!)
+    const isPlaying = state.phase === GAME_STATES.PLAYING;
+    dom.completeLevelBtn.disabled = !isPlaying;
+    dom.completeLevelBtn.classList.toggle('unlocked', isPlaying && rigSummary.allBalanced);
+    dom.completeLevelBtn.classList.toggle('locked', isPlaying && !rigSummary.allBalanced);
+    dom.completeLevelBtn.textContent = rigSummary.allBalanced
+      ? `Complete Zone ✓ (${rigSummary.balancedCount}/${rigSummary.totalRequired})`
+      : `Complete Zone (${rigSummary.balancedCount}/${rigSummary.totalRequired})`;
   }
 
   function bootstrap() {
@@ -167,10 +199,14 @@ window.HalcyonGame = window.HalcyonGame || {};
         }
       },
       onToggleDiagnostics: () => engine && engine.toggleDiagnostics(),
-      onConfirm: () => {
+      onConfirm: (keyCode) => {
         if (!engine || state.instructionsOpen) return;
         if (state.phase === GAME_STATES.MENU || state.phase === GAME_STATES.GAME_OVER) {
           engine.startGame();
+        } else if (state.phase === GAME_STATES.LEVEL_COMPLETE && keyCode === 'Enter') {
+          engine.nextLevel();
+        } else if (state.phase === GAME_STATES.PLAYING && keyCode === 'Enter') {
+          engine.attemptLevelComplete();
         }
       },
     });
@@ -189,6 +225,9 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.resumeBtn.addEventListener('click', () => engine.resumeGame());
     dom.pauseRestartBtn.addEventListener('click', () => engine.startGame());
     dom.pauseMenuBtn.addEventListener('click', () => engine.returnToMenu());
+    dom.nextLevelBtn.addEventListener('click', () => engine.nextLevel());
+    dom.completeReplayBtn.addEventListener('click', () => engine.startGame());
+    dom.completeMenuBtn.addEventListener('click', () => engine.returnToMenu());
     dom.restartBtn.addEventListener('click', () => engine.startGame());
     dom.menuBtn.addEventListener('click', () => engine.returnToMenu());
 
@@ -206,6 +245,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     // Footer buttons
     dom.togglePauseBtn.addEventListener('click', () => engine.togglePause());
+    dom.completeLevelBtn.addEventListener('click', () => engine.attemptLevelComplete());
     dom.toggleDebugBtn.addEventListener('click', () => engine.toggleDiagnostics());
     dom.quickResetBtn.addEventListener('click', () => engine.startGame());
 

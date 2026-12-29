@@ -28,6 +28,7 @@ window.HalcyonGame.Config = Object.freeze({
     MENU: 'MENU',
     PLAYING: 'PLAYING',
     PAUSED: 'PAUSED',
+    LEVEL_COMPLETE: 'LEVEL_COMPLETE',
     GAME_OVER: 'GAME_OVER',
   }),
 
@@ -201,13 +202,17 @@ window.HalcyonGame.Config = Object.freeze({
     INTERACT_RADIUS: 78,
     CLICK_RADIUS: 42,
     MAX_TILT_DEG: 28,
-    BALANCED_THRESHOLD_DEG: 3.5, // ±3.5° counts as BALANCED
-    TILTING_THRESHOLD_DEG: 11.5, // ±3.5°–11.5° = TILTING, >11.5° = UNBALANCED
-    MANUAL_TILT_RATE: 34,        // Degrees per second when holding Q / E
-    AUTO_LEVEL_RATE: 42,         // Degrees per second when holding Space or clicking rig
-    LOCK_DURATION: 0.45,         // Seconds inside sweet spot to lock & score
+    BALANCED_TILT_DEG: 3.5, // Rig beam tilt must be within ±3.5°
+    BALANCED_BOB_DEG: 4.0,  // Plumb-bob swing angle must settle within ±4.0°
+    BALANCED_DIFF_DEG: 4.0, // |tilt - bob| alignment tolerance
+    MANUAL_TILT_RATE: 34,   // Degrees per second when holding Q / E
+    AUTO_LEVEL_RATE: 42,    // Degrees per second when holding Space or clicking rig
+    AUTO_BOB_DAMPING: 9.0,  // Extra plumb-bob stabilization while auto-leveling
+    LOCK_DURATION: 0.45,    // Seconds inside green balance zone to lock & score
     BALANCE_SCORE: 100,
     ALL_BALANCED_BONUS: 250,
+    COLOR_BALANCED: '#2ee68a',   // Clear GREEN for balanced
+    COLOR_UNBALANCED: '#ff5a5f', // Clear RED for unbalanced
   }),
 
   STORAGE_KEYS: Object.freeze({

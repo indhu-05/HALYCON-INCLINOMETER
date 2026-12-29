@@ -145,7 +145,7 @@
               <div class="instruction-card">
                 <span class="instruction-badge teal">01</span>
                 <h3>Objective</h3>
-                <p>Approach each coastal inclinometer rig, watch its swinging plumb-bob, and align every rig within <strong>±3.5°</strong> to lock it balanced and earn points.</p>
+                <p>Match each rig's <strong>TILT</strong> and swinging <strong>BOB</strong> angle within tolerance so it turns <strong>green (BALANCED)</strong>. Red rigs stay locked until leveled—all required rigs must be green to complete the zone.</p>
               </div>
               <div class="instruction-card">
                 <span class="instruction-badge gold">02</span>
@@ -187,6 +187,24 @@
           </div>
         </section>
 
+        <!-- Level Complete Overlay (only reachable once ALL required rigs are GREEN/BALANCED) -->
+        <section class="overlay hidden" id="levelCompleteOverlay" aria-label="Level complete">
+          <div class="compact-panel level-complete-panel">
+            <p class="eyebrow eyebrow-green">ALL REQUIRED RIGS BALANCED</p>
+            <h2 class="compact-title" id="completeTitle">Zone Balanced</h2>
+            <p class="compact-copy">
+              Score <strong id="completeScore">0</strong> &middot;
+              Best <strong id="completeHighScore">0</strong> &middot;
+              Rigs <strong id="completeRigs">3/3</strong>
+            </p>
+            <div class="compact-actions">
+              <button class="btn btn-primary" id="nextLevelBtn" type="button">Next Zone →</button>
+              <button class="btn btn-glass" id="completeReplayBtn" type="button">Replay Zone</button>
+              <button class="btn btn-ghost-panel" id="completeMenuBtn" type="button">Select Zone</button>
+            </div>
+          </div>
+        </section>
+
         <!-- Game Over Overlay -->
         <section class="overlay hidden" id="gameOverOverlay" aria-label="Game over">
           <div class="compact-panel">
@@ -209,6 +227,9 @@
     <footer class="controls-bar">
       <div class="controls-group">
         <button class="btn btn-chip" id="togglePauseBtn" type="button" disabled>Pause</button>
+        <button class="btn btn-chip btn-complete-gate" id="completeLevelBtn" type="button" disabled>
+          Complete Zone
+        </button>
         <button class="btn btn-chip" id="footerInstructionsBtn" type="button">Instructions</button>
         <button class="btn btn-chip" id="toggleDebugBtn" type="button">Diagnostics: OFF</button>
         <button class="btn btn-chip" id="quickResetBtn" type="button" disabled>Reset</button>

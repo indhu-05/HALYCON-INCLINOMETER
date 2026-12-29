@@ -1,8 +1,8 @@
 /**
  * js/rigs.js
  * Coastal inclinometer rigs with brass protractor arcs, physically swinging
- * plumb-bobs, player interaction (Q/E tilt, Space auto-level, click/hold),
- * and live balance status displays.
+ * plumb-bobs, strict tilt + bob angle balance mechanics (GREEN balanced / RED unbalanced),
+ * and level-completion gating helpers.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
@@ -13,25 +13,92 @@ window.HalcyonGame = window.HalcyonGame || {};
 
   // Positions verified clear of all cove boulders & cliff colliders
   const RIG_BLUEPRINTS = Object.freeze([
-    Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 1, surface: 'shore' }),
-    Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 1, surface: 'water' }),
-    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 1, surface: 'path' }),
-    Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 3, surface: 'shore' }),
+    Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 1, surface: 'shore', required: true }),
+    Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 1, surface: 'water', required: true }),
+    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 1, surface: 'path', required: true }),
+    Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 3, surface: 'shore', required: true }),
   ]);
 
-  function getRigStatus(rig) {
+  /**
+   * Computes exact alignment between the rig's tilt angle and the plumb-bob angle.
+   * A rig is strictly BALANCED (GREEN) only when BOTH tilt and plumb-bob settle
+   * within tolerance; otherwise it is UNBALANCED (RED).
+   */
+  function evaluateBalance(rig) {
     const absTilt = Math.abs(rig.tiltAngle);
-    if (absTilt <= RIGS.BALANCED_THRESHOLD_DEG) {
-      return { key: 'balanced', label: 'BALANCED', color: '#4cd996' };
-    }
-    if (absTilt <= RIGS.TILTING_THRESHOLD_DEG) {
-      return { key: 'tilting', label: 'TILTING', color: '#f6d28b' };
-    }
-    return { key: 'unbalanced', label: 'UNBALANCED', color: '#ff7b6b' };
+    const absBob = Math.abs(rig.bobAngle);
+    const angleDiff = rig.tiltAngle - rig.bobAngle;
+    const absDiff = Math.abs(angleDiff);
+
+    const tiltOk = absTilt <= RIGS.BALANCED_TILT_DEG;
+    const bobOk = absBob <= RIGS.BALANCED_BOB_DEG;
+    const diffOk = absDiff <= RIGS.BALANCED_DIFF_DEG;
+    const isBalanced = tiltOk && bobOk && diffOk;
+
+    return {
+      isBalanced,
+      tiltOk,
+      bobOk,
+      diffOk,
+      angleDiff,
+      absTilt,
+      absBob,
+    };
   }
 
   /**
-   * Builds the level's inclinometer rigs with initial off-balance tilts.
+   * Returns clear binary status styling: GREEN for BALANCED, RED for UNBALANCED.
+   */
+  function getRigStatus(rig) {
+    const check = evaluateBalance(rig);
+    if (check.isBalanced) {
+      return {
+        key: 'balanced',
+        label: 'BALANCED',
+        shortLabel: 'BALANCED',
+        color: RIGS.COLOR_BALANCED,
+        isBalanced: true,
+        ...check,
+      };
+    }
+    return {
+      key: 'unbalanced',
+      label: 'UNBALANCED',
+      shortLabel: 'UNBAL',
+      color: RIGS.COLOR_UNBALANCED,
+      isBalanced: false,
+      ...check,
+    };
+  }
+
+  /**
+   * Summarizes required rig completion status to enforce the level-completion gate.
+   */
+  function getBalanceSummary(rigs) {
+    const list = rigs || [];
+    const required = list.filter((r) => r.required !== false);
+    const remainingIds = [];
+    let balancedCount = 0;
+
+    for (let i = 0; i < required.length; i += 1) {
+      const rig = required[i];
+      if (getRigStatus(rig).isBalanced) {
+        balancedCount += 1;
+      } else {
+        remainingIds.push(rig.id);
+      }
+    }
+
+    return {
+      balancedCount,
+      totalRequired: required.length,
+      allBalanced: required.length > 0 && balancedCount === required.length,
+      remainingIds,
+    };
+  }
+
+  /**
+   * Builds the level's required inclinometer rigs with initial off-balance tilts.
    */
   function createRigs(levelCfg) {
     const lvlId = levelCfg ? levelCfg.id : 1;
@@ -42,18 +109,23 @@ window.HalcyonGame = window.HalcyonGame || {};
       .map((bp, index) => {
         const rawTilt = bp.baseTilt * tiltMultiplier;
         const clampedTilt = Math.max(-RIGS.MAX_TILT_DEG + 2, Math.min(RIGS.MAX_TILT_DEG - 2, rawTilt));
+        const bobAngle = clampedTilt * 0.35;
         return {
           id: bp.id,
           name: `Rig ${bp.id}`,
+          required: bp.required,
           x: bp.x,
           y: bp.y,
           surface: bp.surface,
-          tiltAngle: clampedTilt,   // Frame angle in degrees (-28 to +28)
-          tiltVel: 0,               // Degrees/sec for plumb-bob inertial kick
-          bobAngle: clampedTilt * 0.35, // Plumb-bob swing offset from gravity vertical (deg)
-          bobVel: 0,                // Pendulum angular velocity (deg/sec)
-          lockTimer: 0,             // Progress inside ±3.5° to lock balanced
-          isLockedBalanced: false,  // Scored & calmed once stabilized
+          tiltAngle: clampedTilt,        // Frame tilt value (deg)
+          tiltVel: 0,                    // Frame angular velocity (deg/s)
+          bobAngle,                      // Plumb-bob vertical angle value (deg)
+          bobVel: 0,                     // Pendulum angular velocity (deg/s)
+          angleDiff: clampedTilt - bobAngle,
+          isBalanced: false,
+          lockTimer: 0,
+          isLockedBalanced: false,
+          hasScored: false,
           isInteracting: false,
           swellPhase: index * 1.9,
           celebratePulse: 0,
@@ -77,8 +149,8 @@ window.HalcyonGame = window.HalcyonGame || {};
   }
 
   /**
-   * Updates rig balance angles, player interactions, plumb-bob pendulum physics,
-   * and awards score when rigs stabilize into BALANCED.
+   * Updates rig tilt values, player interactions, plumb-bob pendulum angle physics,
+   * binary green/red balance status, and completion flags.
    */
   function updateRigs(state, input, dt, levelCfg) {
     const rigs = state.entities.rigs;
@@ -87,7 +159,6 @@ window.HalcyonGame = window.HalcyonGame || {};
     const player = state.entities.player;
     const isPlaying = state.phase === GAME_STATES.PLAYING;
 
-    // Determine active rig by player proximity or direct pointer click
     let activeRig = null;
     let pointerHoldingRig = null;
 
@@ -105,11 +176,10 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     state.activeRigId = activeRig ? activeRig.id : null;
 
-    let balancedCount = 0;
-
     for (let i = 0; i < rigs.length; i += 1) {
       const rig = rigs[i];
       const prevTilt = rig.tiltAngle;
+      let isAutoLeveling = false;
       rig.isInteracting = false;
 
       if (isPlaying) {
@@ -132,6 +202,7 @@ window.HalcyonGame = window.HalcyonGame || {};
             rig.isLockedBalanced = false;
             rig.lockTimer = 0;
           } else if (auto) {
+            isAutoLeveling = true;
             const step = RIGS.AUTO_LEVEL_RATE * dt;
             if (Math.abs(rig.tiltAngle) <= step) {
               rig.tiltAngle = 0;
@@ -142,10 +213,10 @@ window.HalcyonGame = window.HalcyonGame || {};
           }
         }
 
-        // Subtle living ocean swell gently nudges uncalibrated rigs (stronger in deeper zones)
+        // Subtle living ocean swell gently nudges uncalibrated rigs
         if (!rig.isInteracting && !rig.isLockedBalanced) {
           const swellForce = Math.sin(state.totalTime * levelCfg.swellFreq * 0.7 + rig.swellPhase);
-          const nudge = swellForce * (0.6 + levelCfg.id * 0.42) * dt;
+          const nudge = swellForce * (0.55 + levelCfg.id * 0.38) * dt;
           rig.tiltAngle += nudge;
         }
       }
@@ -154,76 +225,85 @@ window.HalcyonGame = window.HalcyonGame || {};
       rig.tiltAngle = Math.max(-RIGS.MAX_TILT_DEG, Math.min(RIGS.MAX_TILT_DEG, rig.tiltAngle));
       rig.tiltVel = dt > 0 ? (rig.tiltAngle - prevTilt) / dt : 0;
 
-      // Physically damped pendulum for the hanging plumb-bob
-      // Gravity pulls bob toward vertical (0° world angle); sudden frame tilt kicks it!
+      // Damped gravity pendulum for the plumb-bob angle
       const gravityK = 28;
-      const damping = 3.2;
-      const inertialKick = -rig.tiltVel * 1.15;
-      const ambientWave = Math.sin(state.totalTime * levelCfg.swellFreq * 1.15 + rig.swellPhase) *
-        (rig.isLockedBalanced ? 1.8 : 4.2 + levelCfg.id * 0.8);
+      const damping = isAutoLeveling ? RIGS.AUTO_BOB_DAMPING : 3.4;
+      const inertialKick = isAutoLeveling ? -rig.tiltVel * 0.32 : -rig.tiltVel * 1.1;
+      const ambientWave = isAutoLeveling
+        ? 0
+        : Math.sin(state.totalTime * levelCfg.swellFreq * 1.1 + rig.swellPhase) *
+          (rig.isLockedBalanced ? 1.2 : 3.6 + levelCfg.id * 0.7);
 
       const bobAccel = -gravityK * rig.bobAngle - damping * rig.bobVel + inertialKick + ambientWave;
       rig.bobVel += bobAccel * dt;
       rig.bobAngle += rig.bobVel * dt;
       rig.bobAngle = Math.max(-32, Math.min(32, rig.bobAngle));
 
-      // Check balance status & stability lock
+      // Evaluate strict tilt + plumb-bob balance values
       const status = getRigStatus(rig);
+      rig.angleDiff = status.angleDiff;
+      rig.isBalanced = status.isBalanced;
+
       if (isPlaying) {
-        if (status.key === 'balanced') {
+        if (status.isBalanced) {
           if (!rig.isLockedBalanced) {
             rig.lockTimer += dt;
             if (rig.lockTimer >= RIGS.LOCK_DURATION) {
               rig.isLockedBalanced = true;
               rig.celebratePulse = 1.0;
-              Game.State.addScore(state, RIGS.BALANCE_SCORE);
+              if (!rig.hasScored) {
+                rig.hasScored = true;
+                Game.State.addScore(state, RIGS.BALANCE_SCORE);
+              }
             }
           }
         } else {
           rig.lockTimer = 0;
-          if (rig.isLockedBalanced) {
-            rig.isLockedBalanced = false;
-          }
+          rig.isLockedBalanced = false;
         }
       }
 
       if (rig.celebratePulse > 0) {
         rig.celebratePulse = Math.max(0, rig.celebratePulse - dt * 1.6);
       }
-
-      if (status.key === 'balanced') {
-        balancedCount += 1;
-      }
     }
 
-    // One-time celebration bonus when every rig in the cove is balanced
-    const allNowBalanced = rigs.length > 0 && balancedCount === rigs.length;
-    if (isPlaying && allNowBalanced && !state.allRigsBalanced) {
+    const summary = getBalanceSummary(rigs);
+    if (isPlaying && summary.allBalanced && !state.allRigsBalanced) {
       state.allRigsBalanced = true;
       Game.State.addScore(state, RIGS.ALL_BALANCED_BONUS);
-    } else if (!allNowBalanced) {
+    } else if (!summary.allBalanced) {
       state.allRigsBalanced = false;
     }
   }
 
   /**
    * Renders a single inclinometer rig with timber A-frame, brass degree arc,
-   * visible hanging plumb-bob, balance glow, and floating status label.
+   * visible hanging plumb-bob (GREEN balanced / RED unbalanced), and tilt/bob values.
    */
-  function drawRig(ctx, rig, isActive, totalTime, levelCfg) {
+  function drawRig(ctx, rig, isActive, totalTime, levelCfg, alertUnbalanced) {
     const status = getRigStatus(rig);
-    const pulse = 0.5 + 0.5 * Math.sin(totalTime * 3.6 + rig.swellPhase);
+    const pulse = 0.5 + 0.5 * Math.sin(totalTime * 3.8 + rig.swellPhase);
 
     ctx.save();
     ctx.translate(rig.x, rig.y);
 
-    // 1. Interaction range highlight halo when player is near
+    // 1. Red pulsing alert ring if player tried to complete level while this rig is unbalanced
+    if (alertUnbalanced && !status.isBalanced) {
+      ctx.beginPath();
+      ctx.arc(0, -18, 34 + pulse * 14, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 90, 95, ${(0.45 + pulse * 0.5).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+
+    // 2. Interaction range highlight halo when player is near
     if (isActive) {
       ctx.beginPath();
       ctx.ellipse(0, 8, 36 + pulse * 4, 15 + pulse * 2, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `${levelCfg.accent}`;
-      ctx.globalAlpha = 0.55 + pulse * 0.25;
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = status.color;
+      ctx.globalAlpha = 0.6 + pulse * 0.25;
+      ctx.lineWidth = 1.9;
       ctx.setLineDash([5, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -235,12 +315,12 @@ window.HalcyonGame = window.HalcyonGame || {};
       const expand = 1 - rig.celebratePulse;
       ctx.beginPath();
       ctx.arc(0, -18, 22 + expand * 38, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(76, 217, 150, ${(rig.celebratePulse * 0.85).toFixed(3)})`;
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = `rgba(46, 230, 138, ${(rig.celebratePulse * 0.9).toFixed(3)})`;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
     }
 
-    // 2. Contact shadow or shallow-water base ring
+    // 3. Contact shadow or shallow-water base ring
     if (rig.surface === 'water') {
       ctx.beginPath();
       ctx.ellipse(0, 12, 26 + pulse * 2, 9, 0, 0, Math.PI * 2);
@@ -254,7 +334,7 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.fill();
     }
 
-    // 3. Sturdy fixed ground timber tripod feet
+    // 4. Sturdy ground timber tripod frame
     ctx.strokeStyle = '#3d3026';
     ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
@@ -272,7 +352,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.lineTo(19, 10);
     ctx.stroke();
 
-    // 4. Tilting brass protractor instrument assembly (pivots around apex)
+    // 5. Tilting brass protractor instrument assembly
     const pivotY = -28;
     const tiltRad = (rig.tiltAngle * Math.PI) / 180;
     const arcRadius = 30;
@@ -280,7 +360,6 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.save();
     ctx.translate(0, pivotY);
 
-    // Tilting instrument crossbeam & degree arc
     ctx.save();
     ctx.rotate(tiltRad);
 
@@ -292,7 +371,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.lineTo(arcRadius + 4, 0);
     ctx.stroke();
 
-    // Supporting struts down to curved brass arc
+    // Supporting struts
     ctx.strokeStyle = 'rgba(201, 155, 82, 0.72)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -302,27 +381,29 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.lineTo(arcRadius * 0.74, arcRadius * 0.67);
     ctx.stroke();
 
-    // Curved brass degree scale arc (centered around bottom 90° / PI/2)
+    // Curved protractor arc tinted subtle green/red by live status
     ctx.beginPath();
     ctx.arc(0, 0, arcRadius, Math.PI * 0.5 - 0.62, Math.PI * 0.5 + 0.62);
-    ctx.strokeStyle = '#32484f';
-    ctx.lineWidth = 6.5;
+    ctx.strokeStyle = status.isBalanced ? '#174434' : '#4a1d22';
+    ctx.lineWidth = 6.8;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, arcRadius, Math.PI * 0.5 - 0.62, Math.PI * 0.5 + 0.62);
-    ctx.strokeStyle = '#d7b06d';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = status.color;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    // Emerald center target balance zone (±3.5° ≈ ±0.061 rad, drawn slightly wider for readability)
+    // Bright GREEN center target balance zone (±3.5° visual notch)
     ctx.beginPath();
     ctx.arc(0, 0, arcRadius, Math.PI * 0.5 - 0.11, Math.PI * 0.5 + 0.11);
-    ctx.strokeStyle = '#4cd996';
+    ctx.strokeStyle = RIGS.COLOR_BALANCED;
     ctx.lineWidth = 4.6;
     ctx.stroke();
 
-    // Degree ticks along the protractor arc
+    // Degree ticks along protractor arc
     for (let deg = -30; deg <= 30; deg += 10) {
       const ang = Math.PI * 0.5 + (deg * Math.PI) / 180;
       const rIn = deg === 0 ? arcRadius - 6.5 : arcRadius - 4;
@@ -337,55 +418,51 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     ctx.restore();
 
-    // 5. VISIBLE HANGING PLUMB-BOB (always hangs toward gravity vertical + swing!)
+    // 6. Visible hanging plumb-bob (GREEN when balanced, RED when unbalanced)
     const bobRad = (rig.bobAngle * Math.PI) / 180;
     const cordLen = arcRadius + 3;
     const bobX = Math.sin(bobRad) * cordLen;
     const bobY = Math.cos(bobRad) * cordLen;
 
-    // Fine taught plumb cord
     ctx.strokeStyle = '#eef9f8';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(bobX, bobY);
     ctx.stroke();
 
-    // Plumb-bob status glow halo
-    const glow = ctx.createRadialGradient(bobX, bobY + 3, 1, bobX, bobY + 3, 13);
-    glow.addColorStop(0, `${status.color}bb`);
+    const glow = ctx.createRadialGradient(bobX, bobY + 3, 1, bobX, bobY + 3, 15);
+    glow.addColorStop(0, `${status.color}cc`);
     glow.addColorStop(1, `${status.color}00`);
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(bobX, bobY + 3, 13, 0, Math.PI * 2);
+    ctx.arc(bobX, bobY + 3, 15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Teardrop brass plumb-bob weight with pointed bottom tip
     ctx.save();
     ctx.translate(bobX, bobY);
     ctx.rotate(-bobRad);
 
     ctx.fillStyle = status.color;
-    ctx.strokeStyle = '#18242b';
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = '#121c20';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(0, 10);       // Sharp plumb tip
-    ctx.lineTo(-5.2, 0.5);
-    ctx.quadraticCurveTo(0, -4.5, 5.2, 0.5);
+    ctx.moveTo(0, 10.5);
+    ctx.lineTo(-5.4, 0.5);
+    ctx.quadraticCurveTo(0, -4.6, 5.4, 0.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Specular brass gleam
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
     ctx.beginPath();
     ctx.ellipse(-1.4, 0.8, 1.3, 2.2, 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     // Top apex pivot brass cap
-    ctx.fillStyle = '#f6d28b';
-    ctx.strokeStyle = '#2e2418';
+    ctx.fillStyle = status.isBalanced ? '#2ee68a' : '#f6d28b';
+    ctx.strokeStyle = '#241b12';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
@@ -394,58 +471,57 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     ctx.restore(); // End pivot transform
 
-    // 6. Floating balance status badge above the rig
+    // 7. Floating status badge with explicit ID + tilt angle + GREEN/RED state
     const badgeY = -58;
     const angleText = `${rig.tiltAngle >= 0 ? '+' : ''}${rig.tiltAngle.toFixed(1)}°`;
-    const badgeW = 92;
-    const badgeH = 21;
+    const badgeW = 104;
+    const badgeH = 22;
 
-    ctx.fillStyle = 'rgba(4, 24, 33, 0.82)';
-    ctx.strokeStyle = isActive ? levelCfg.accent : `${status.color}aa`;
-    ctx.lineWidth = isActive ? 1.6 : 1;
+    ctx.fillStyle = status.isBalanced ? 'rgba(9, 44, 31, 0.88)' : 'rgba(54, 16, 20, 0.88)';
+    ctx.strokeStyle = isActive ? '#eef9f8' : status.color;
+    ctx.lineWidth = isActive ? 1.8 : 1.25;
     ctx.beginPath();
     ctx.roundRect(-badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 999);
     ctx.fill();
     ctx.stroke();
 
-    // Status indicator dot
     ctx.fillStyle = status.color;
     ctx.beginPath();
-    ctx.arc(-badgeW / 2 + 10, badgeY, 3.2, 0, Math.PI * 2);
+    ctx.arc(-badgeW / 2 + 10, badgeY, 3.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Label + angle
-    ctx.font = '600 10px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+    ctx.font = '600 9.8px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
     ctx.fillStyle = '#eef9f8';
     ctx.textAlign = 'left';
-    ctx.fillText(rig.id, -badgeW / 2 + 18, badgeY + 3.5);
+    ctx.fillText(rig.id, -badgeW / 2 + 18, badgeY + 3.4);
     ctx.textAlign = 'right';
     ctx.fillStyle = status.color;
-    ctx.fillText(angleText, badgeW / 2 - 8, badgeY + 3.5);
+    ctx.fillText(angleText, badgeW / 2 - 8, badgeY + 3.4);
 
-    // 7. Contextual interact cue when player is near
+    // 8. Active rig interaction cue with BOTH tilt & bob angle values
     if (isActive) {
-      const cueY = -79;
-      ctx.fillStyle = 'rgba(6, 38, 49, 0.9)';
-      ctx.strokeStyle = `${levelCfg.accent}bb`;
-      ctx.lineWidth = 1;
+      const cueY = -82;
+      const bobStr = `${rig.bobAngle >= 0 ? '+' : ''}${rig.bobAngle.toFixed(1)}°`;
+      ctx.fillStyle = 'rgba(4, 24, 33, 0.92)';
+      ctx.strokeStyle = status.color;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.roundRect(-58, cueY - 9, 116, 18, 6);
+      ctx.roundRect(-70, cueY - 10, 140, 20, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = '600 9.5px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.font = '600 9.2px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = '#eef9f8';
       ctx.textAlign = 'center';
-      ctx.fillText('Q/E TILT · SPACE FIX', 0, cueY + 3.2);
+      ctx.fillText(`BOB ${bobStr} · Q/E · SPACE`, 0, cueY + 3.2);
     }
 
-    // Stabilization progress bar beneath badge while locking into BALANCED
+    // Lock progress bar while settling into GREEN BALANCED
     if (rig.lockTimer > 0 && !rig.isLockedBalanced) {
       const ratio = Math.min(1, rig.lockTimer / RIGS.LOCK_DURATION);
       ctx.fillStyle = 'rgba(4, 24, 33, 0.8)';
       ctx.fillRect(-26, -44, 52, 4);
-      ctx.fillStyle = '#4cd996';
+      ctx.fillStyle = RIGS.COLOR_BALANCED;
       ctx.fillRect(-26, -44, 52 * ratio, 4);
     }
 
@@ -453,27 +529,28 @@ window.HalcyonGame = window.HalcyonGame || {};
   }
 
   /**
-   * Compact top-right sea-glass panel clearly displaying balance status of all rigs.
+   * Top-right sea-glass panel displaying exact TILT, BOB, and GREEN/RED balance status
+   * for every required rig, plus the completion-lock state.
    */
   function drawRigStatusPanel(ctx, state, levelCfg) {
     const rigs = state.entities.rigs;
     if (!rigs || rigs.length === 0 || state.phase === GAME_STATES.MENU) return;
 
-    const balancedCount = rigs.filter((r) => getRigStatus(r).key === 'balanced').length;
-    const allBalanced = balancedCount === rigs.length;
-
-    const panelW = 196;
+    const summary = getBalanceSummary(rigs);
+    const panelW = 242;
     const rowH = 22;
     const headerH = 34;
-    const footerH = 12;
+    const footerH = 24;
     const panelH = headerH + rigs.length * rowH + footerH;
     const x = state.world.width - panelW - 14;
     const y = 14;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(4, 24, 33, 0.78)';
-    ctx.strokeStyle = allBalanced ? 'rgba(76, 217, 150, 0.75)' : `${levelCfg.accent}55`;
-    ctx.lineWidth = allBalanced ? 1.5 : 1;
+    ctx.fillStyle = 'rgba(4, 24, 33, 0.82)';
+    ctx.strokeStyle = summary.allBalanced
+      ? 'rgba(46, 230, 138, 0.85)'
+      : 'rgba(255, 90, 95, 0.65)';
+    ctx.lineWidth = summary.allBalanced ? 1.6 : 1.2;
     ctx.beginPath();
     ctx.roundRect(x, y, panelW, panelH, 10);
     ctx.fill();
@@ -481,15 +558,14 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     // Header
     ctx.font = '600 10px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
-    ctx.fillStyle = allBalanced ? '#4cd996' : COLORS.ACCENT_SEAFOAM;
+    ctx.fillStyle = summary.allBalanced ? RIGS.COLOR_BALANCED : COLORS.ACCENT_SEAFOAM;
     ctx.textAlign = 'left';
-    ctx.fillText('RIG BALANCE', x + 12, y + 19);
+    ctx.fillText('REQUIRED RIGS', x + 12, y + 19);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = allBalanced ? '#4cd996' : '#eef9f8';
-    ctx.fillText(`${balancedCount}/${rigs.length} LEVEL`, x + panelW - 12, y + 19);
+    ctx.fillStyle = summary.allBalanced ? RIGS.COLOR_BALANCED : RIGS.COLOR_UNBALANCED;
+    ctx.fillText(`${summary.balancedCount}/${summary.totalRequired} BALANCED`, x + panelW - 12, y + 19);
 
-    // Divider line
     ctx.strokeStyle = 'rgba(184, 242, 230, 0.16)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -497,7 +573,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     ctx.lineTo(x + panelW - 10, y + 27);
     ctx.stroke();
 
-    // Per-rig rows
+    // Per-rig rows with TILT and BOB angle values
     rigs.forEach((rig, idx) => {
       const ry = y + headerH + idx * rowH + 12;
       const status = getRigStatus(rig);
@@ -510,45 +586,83 @@ window.HalcyonGame = window.HalcyonGame || {};
         ctx.fill();
       }
 
-      // Status dot
+      // Green / Red status dot
       ctx.fillStyle = status.color;
       ctx.beginPath();
-      ctx.arc(x + 16, ry - 2, 3.2, 0, Math.PI * 2);
+      ctx.arc(x + 15, ry - 2, 3.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rig ID
-      ctx.font = '600 10.5px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
-      ctx.fillStyle = isActive ? '#ffffff' : '#d5eceb';
+      // Rig name
+      ctx.font = '600 10px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = isActive ? '#ffffff' : '#d8efee';
       ctx.textAlign = 'left';
-      ctx.fillText(rig.id, x + 26, ry + 1.5);
+      ctx.fillText(rig.id, x + 24, ry + 1.5);
 
-      // Angle & status word
+      // Exact TILT / BOB values + status
+      const tStr = `${rig.tiltAngle >= 0 ? '+' : ''}${rig.tiltAngle.toFixed(0)}°`;
+      const bStr = `${rig.bobAngle >= 0 ? '+' : ''}${rig.bobAngle.toFixed(0)}°`;
       ctx.textAlign = 'right';
-      ctx.font = '500 10px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.font = '500 9.6px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = status.color;
-      const shortStatus = status.key === 'balanced' ? 'LEVEL' : status.key === 'tilting' ? 'TILT' : 'OFF';
-      const angStr = `${rig.tiltAngle >= 0 ? '+' : ''}${rig.tiltAngle.toFixed(1)}°`;
-      ctx.fillText(`${angStr}  ${shortStatus}`, x + panelW - 12, ry + 1.5);
+      ctx.fillText(`T:${tStr} B:${bStr} ${status.isBalanced ? 'OK' : 'RED'}`, x + panelW - 10, ry + 1.5);
     });
 
-    // Celebration banner near bottom center when all rigs are balanced
-    if (allBalanced) {
+    // Gate status footer inside the panel
+    const footY = y + headerH + rigs.length * rowH + 13;
+    ctx.strokeStyle = 'rgba(184, 242, 230, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(x + 10, footY - 12);
+    ctx.lineTo(x + panelW - 10, footY - 12);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.font = '600 9.4px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = summary.allBalanced ? RIGS.COLOR_BALANCED : '#ffb3b5';
+    ctx.fillText(
+      summary.allBalanced ? '✓ READY — PRESS ENTER TO FINISH' : '🔒 BALANCE ALL TO FINISH LEVEL',
+      x + panelW / 2,
+      footY
+    );
+
+    // Blocked completion warning toast
+    if (state.completionBlockedTimer > 0 && state.completionBlockedMessage) {
       const cx = state.world.centerX;
-      const bannerW = 308;
-      const bannerH = 28;
+      const bw = 420;
+      const bh = 32;
       const by = 52;
-      ctx.fillStyle = 'rgba(10, 56, 46, 0.88)';
-      ctx.strokeStyle = 'rgba(76, 217, 150, 0.8)';
-      ctx.lineWidth = 1.4;
+      const fade = Math.min(1, state.completionBlockedTimer * 1.4);
+
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = 'rgba(72, 16, 22, 0.92)';
+      ctx.strokeStyle = RIGS.COLOR_UNBALANCED;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(cx - bannerW / 2, by, bannerW, bannerH, 999);
+      ctx.roundRect(cx - bw / 2, by, bw, bh, 999);
       ctx.fill();
       ctx.stroke();
 
       ctx.font = '600 11px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
-      ctx.fillStyle = '#b8f2e6';
+      ctx.fillStyle = '#ffe5e6';
       ctx.textAlign = 'center';
-      ctx.fillText('● ALL INCLINOMETER RIGS BALANCED', cx, by + 18);
+      ctx.fillText(`⚠ ${state.completionBlockedMessage}`, cx, by + 20);
+      ctx.globalAlpha = 1;
+    } else if (summary.allBalanced && state.phase === GAME_STATES.PLAYING) {
+      const cx = state.world.centerX;
+      const bw = 344;
+      const bh = 28;
+      const by = 52;
+      ctx.fillStyle = 'rgba(9, 52, 36, 0.9)';
+      ctx.strokeStyle = RIGS.COLOR_BALANCED;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(cx - bw / 2, by, bw, bh, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '600 10.6px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = '#d3ffe8';
+      ctx.textAlign = 'center';
+      ctx.fillText('● ALL RIGS BALANCED — COMPLETE LEVEL UNLOCKED', cx, by + 18);
     }
 
     ctx.restore();
@@ -556,7 +670,9 @@ window.HalcyonGame = window.HalcyonGame || {};
 
   Game.Rigs = {
     createRigs,
+    evaluateBalance,
     getRigStatus,
+    getBalanceSummary,
     findNearestRig,
     updateRigs,
     drawRig,

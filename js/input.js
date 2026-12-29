@@ -154,8 +154,10 @@ window.HalcyonGame = window.HalcyonGame || {};
         }
       } else if (code === 'KeyP' && this.actions.onTogglePause) {
         this.actions.onTogglePause();
-      } else if ((code === 'Enter' || code === 'Space') && !isInteractiveElement && this.actions.onConfirm) {
-        this.actions.onConfirm();
+      } else if (code === 'Enter' && !isInteractiveElement && this.actions.onConfirm) {
+        this.actions.onConfirm('Enter');
+      } else if (code === 'Space' && !isInteractiveElement && this.actions.onConfirm) {
+        this.actions.onConfirm('Space');
       } else if (code === 'KeyI' && this.actions.onToggleDiagnostics) {
         this.actions.onToggleDiagnostics();
       }
