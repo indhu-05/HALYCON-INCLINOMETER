@@ -75,10 +75,11 @@ window.HalcyonGame = window.HalcyonGame || {};
       completionBlockedTimer: 0,
       completionBlockedMessage: '',
 
-      // Reserved entity buckets (player & rigs spawned immediately for Cove presence)
+      // Reserved entity buckets (player, rigs & loads spawned immediately for Cove presence)
       entities: {
         player: Game.Player ? Game.Player.createPlayer({ centerX: CANVAS.WIDTH / 2, centerY: CANVAS.HEIGHT / 2 }) : null,
         rigs: Game.Rigs ? Game.Rigs.createRigs(getLevelConfig(DEFAULTS.LEVEL)) : [],
+        loads: Game.Loads ? Game.Loads.createLoads(getLevelConfig(DEFAULTS.LEVEL)) : [],
         obstacles: [],
         collectibles: [],
         particles: [],
@@ -94,6 +95,9 @@ window.HalcyonGame = window.HalcyonGame || {};
       state.entities.rigs = Game.Rigs.createRigs(config);
       state.activeRigId = null;
       state.allRigsBalanced = false;
+    }
+    if (Game.Loads) {
+      state.entities.loads = Game.Loads.createLoads(config);
     }
     return config;
   }
@@ -118,6 +122,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     state.entities.player = Game.Player ? Game.Player.createPlayer(state.world) : null;
     state.entities.rigs = Game.Rigs ? Game.Rigs.createRigs(levelCfg) : [];
+    state.entities.loads = Game.Loads ? Game.Loads.createLoads(levelCfg) : [];
     state.entities.obstacles.length = 0;
     state.entities.collectibles.length = 0;
     state.entities.particles.length = 0;

@@ -194,6 +194,11 @@ window.HalcyonGame = window.HalcyonGame || {};
         Game.Player.updatePlayer(player, this.input, dt);
       }
 
+      // Update movable loads on the switchback paths
+      if (Game.Loads) {
+        Game.Loads.updateLoads(this.state, dt);
+      }
+
       // Update inclinometer rigs & physically swinging plumb-bobs
       const prevScore = this.state.score;
       if (Game.Rigs) {

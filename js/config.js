@@ -215,6 +215,18 @@ window.HalcyonGame.Config = Object.freeze({
     COLOR_UNBALANCED: '#ff5a5f', // Clear RED for unbalanced
   }),
 
+  // Movable loads on the coastal switchback paths (Phase 7).
+  LOADS: Object.freeze({
+    RADIUS: 16,
+    PUSH_RADIUS_PAD: 10,
+    FRICTION: 7.5,
+    MAX_SPEED: 140,
+    SAFE_SPEED: 88,          // Pushing faster than this drains stability
+    TIP_TILT_DEG: 24,        // Load tips over if |tilt| reaches 24°
+    RECOVERY_RATE: 0.45,     // Stability recovery per second when steady
+    TIP_RESET_TIME: 1.8,     // Seconds before a tipped load rights itself
+  }),
+
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
   }),

@@ -101,6 +101,15 @@ window.HalcyonGame = window.HalcyonGame || {};
           draw: () => Game.Player.drawPlayer(ctx, state.entities.player, state.totalTime, levelCfg),
         });
       }
+      const loads = state.entities.loads || [];
+      if (Game.Loads) {
+        loads.forEach((load) => {
+          drawables.push({
+            y: load.y,
+            draw: () => Game.Loads.drawLoad(ctx, load, state.totalTime),
+          });
+        });
+      }
       drawables.sort((a, b) => a.y - b.y);
       drawables.forEach((item) => item.draw());
 
