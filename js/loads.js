@@ -15,6 +15,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     Object.freeze({ id: 'LOAD-W', x: 148, y: 318, minLevel: 1 }),
     Object.freeze({ id: 'LOAD-E', x: 804, y: 298, minLevel: 1 }),
     Object.freeze({ id: 'LOAD-C', x: 312, y: 356, minLevel: 3 }),
+    Object.freeze({ id: 'LOAD-N', x: 650, y: 336, minLevel: 5 }),
   ]);
 
   function createLoads(levelCfg) {
@@ -71,7 +72,7 @@ window.HalcyonGame = window.HalcyonGame || {};
         continue;
       }
 
-      // Player pushing interaction
+      // Player pushing interaction (prevent progression when load is unstable!)
       if (player) {
         const dx = load.x - player.x;
         const dy = load.y - player.y;
@@ -82,9 +83,9 @@ window.HalcyonGame = window.HalcyonGame || {};
           const nx = dx / dist;
           const ny = dy / dist;
 
-          // Push load when player moves into it
+          // Push load when player moves into it (halted if unstable < 0.35)
           const pushDot = player.vx * nx + player.vy * ny;
-          if (pushDot > 8) {
+          if (pushDot > 8 && load.stability >= 0.35) {
             load.isBeingPushed = true;
             const transfer = Math.min(LOADS.MAX_SPEED, pushDot * 0.92);
             load.vx = nx * transfer;
@@ -98,6 +99,9 @@ window.HalcyonGame = window.HalcyonGame || {};
               player.x -= nx * overlap * 0.35;
               player.y -= ny * overlap * 0.35;
             }
+          } else if (load.stability < 0.35) {
+            load.vx = 0;
+            load.vy = 0;
           }
         }
       }

@@ -27,15 +27,19 @@ window.HalcyonGame = window.HalcyonGame || {};
    * A rig is strictly BALANCED (GREEN) only when BOTH tilt and plumb-bob settle
    * within tolerance; otherwise it is UNBALANCED (RED).
    */
-  function evaluateBalance(rig) {
+  function evaluateBalance(rig, tightTolerance = false) {
     const absTilt = Math.abs(rig.tiltAngle);
     const absBob = Math.abs(rig.bobAngle);
     const angleDiff = rig.tiltAngle - rig.bobAngle;
     const absDiff = Math.abs(angleDiff);
 
-    const tiltOk = absTilt <= RIGS.BALANCED_TILT_DEG;
-    const bobOk = absBob <= RIGS.BALANCED_BOB_DEG;
-    const diffOk = absDiff <= RIGS.BALANCED_DIFF_DEG;
+    const tiltLimit = tightTolerance ? 2.2 : RIGS.BALANCED_TILT_DEG;
+    const bobLimit = tightTolerance ? 2.6 : RIGS.BALANCED_BOB_DEG;
+    const diffLimit = tightTolerance ? 2.6 : RIGS.BALANCED_DIFF_DEG;
+
+    const tiltOk = absTilt <= tiltLimit;
+    const bobOk = absBob <= bobLimit;
+    const diffOk = absDiff <= diffLimit;
     const isBalanced = tiltOk && bobOk && diffOk;
 
     return {
@@ -52,8 +56,8 @@ window.HalcyonGame = window.HalcyonGame || {};
   /**
    * Returns clear binary status styling: GREEN for BALANCED, RED for UNBALANCED.
    */
-  function getRigStatus(rig) {
-    const check = evaluateBalance(rig);
+  function getRigStatus(rig, tightTolerance = false) {
+    const check = evaluateBalance(rig, tightTolerance);
     if (check.isBalanced) {
       return {
         key: 'balanced',
