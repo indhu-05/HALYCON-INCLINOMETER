@@ -1,13 +1,14 @@
 /**
  * js/main.js
- * Application entry point: wires DOM elements, HUD sync, input, renderer, and engine.
+ * Application entry point: wires DOM elements, level selection cards,
+ * instructions modal, HUD sync, input, renderer, and engine.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
 (function (Game) {
   'use strict';
 
-  const { GAME_STATES, CANVAS } = Game.Config;
+  const { GAME_STATES, CANVAS, LEVELS } = Game.Config;
 
   function formatTime(seconds) {
     const clamped = Math.max(0, seconds);
@@ -25,18 +26,31 @@ window.HalcyonGame = window.HalcyonGame || {};
       hudScore: document.getElementById('hudScore'),
       hudHighScore: document.getElementById('hudHighScore'),
       hudLevel: document.getElementById('hudLevel'),
+      hudLevelName: document.getElementById('hudLevelName'),
       hudLives: document.getElementById('hudLives'),
       hudPhase: document.getElementById('hudPhase'),
 
       menuOverlay: document.getElementById('menuOverlay'),
+      instructionsOverlay: document.getElementById('instructionsOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
       gameOverOverlay: document.getElementById('gameOverOverlay'),
       finalScore: document.getElementById('finalScore'),
       finalHighScore: document.getElementById('finalHighScore'),
 
+      levelGrid: document.getElementById('levelGrid'),
+      selectedLevelMeta: document.getElementById('selectedLevelMeta'),
+      startBtnLabel: document.getElementById('startBtnLabel'),
+
       startBtn: document.getElementById('startBtn'),
+      instructionsBtn: document.getElementById('instructionsBtn'),
+      closeInstructionsBtn: document.getElementById('closeInstructionsBtn'),
+      instructionsPlayBtn: document.getElementById('instructionsPlayBtn'),
+      footerInstructionsBtn: document.getElementById('footerInstructionsBtn'),
+      pauseInstructionsBtn: document.getElementById('pauseInstructionsBtn'),
+
       resumeBtn: document.getElementById('resumeBtn'),
       pauseRestartBtn: document.getElementById('pauseRestartBtn'),
+      pauseMenuBtn: document.getElementById('pauseMenuBtn'),
       restartBtn: document.getElementById('restartBtn'),
       menuBtn: document.getElementById('menuBtn'),
 
@@ -50,10 +64,42 @@ window.HalcyonGame = window.HalcyonGame || {};
     };
   }
 
-  function syncHud(dom, state) {
+  function buildLevelCards(dom, onSelect) {
+    dom.levelGrid.innerHTML = '';
+
+    return LEVELS.map((level) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'level-card';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.dataset.levelId = String(level.id);
+      btn.style.setProperty('--lvl-accent', level.accent);
+
+      btn.innerHTML = `
+        <div class="level-card-top">
+          <span class="level-num">LVL ${level.id}</span>
+          <span class="level-depth">${level.depth}</span>
+        </div>
+        <span class="level-name">${level.name}</span>
+        <span class="level-difficulty">${level.difficulty}</span>
+      `;
+
+      btn.title = level.description;
+      btn.addEventListener('click', () => onSelect(level.id));
+      dom.levelGrid.appendChild(btn);
+      return btn;
+    });
+  }
+
+  function syncHud(dom, levelCards, state) {
+    const activeLevelCfg = Game.State.getLevelConfig(state.level);
+    const selectedLevelCfg = Game.State.getLevelConfig(state.selectedLevel);
+
     dom.hudScore.textContent = String(state.score);
     dom.hudHighScore.textContent = String(state.highScore);
     dom.hudLevel.textContent = String(state.level);
+    dom.hudLevelName.textContent = activeLevelCfg.name;
     dom.hudLives.textContent = String(state.lives);
     dom.hudPhase.textContent = state.phase;
 
@@ -64,7 +110,18 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.finalScore.textContent = String(state.score);
     dom.finalHighScore.textContent = String(state.highScore);
 
-    // Status indicator dot
+    // Sync level selector cards & CTA label
+    dom.selectedLevelMeta.textContent =
+      `Level ${selectedLevelCfg.id} · ${selectedLevelCfg.depth} Depth · ${selectedLevelCfg.difficulty}`;
+    dom.startBtnLabel.textContent = `Start Dive — Level ${selectedLevelCfg.id}`;
+
+    levelCards.forEach((card) => {
+      const isSelected = Number(card.dataset.levelId) === state.selectedLevel;
+      card.classList.toggle('selected', isSelected);
+      card.setAttribute('aria-checked', String(isSelected));
+    });
+
+    // Status dot
     dom.statusDot.classList.remove('playing', 'paused', 'gameover');
     if (state.phase === GAME_STATES.PLAYING) {
       dom.statusDot.classList.add('playing');
@@ -74,12 +131,13 @@ window.HalcyonGame = window.HalcyonGame || {};
       dom.statusDot.classList.add('gameover');
     }
 
-    // Overlays visibility
+    // Overlays
     dom.menuOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.MENU);
     dom.pauseOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.PAUSED);
     dom.gameOverOverlay.classList.toggle('hidden', state.phase !== GAME_STATES.GAME_OVER);
+    dom.instructionsOverlay.classList.toggle('hidden', !state.instructionsOpen);
 
-    // Footer button states
+    // Footer controls
     const inSession = state.phase === GAME_STATES.PLAYING || state.phase === GAME_STATES.PAUSED;
     dom.togglePauseBtn.disabled = !inSession;
     dom.quickResetBtn.disabled = state.phase === GAME_STATES.MENU;
@@ -93,12 +151,24 @@ window.HalcyonGame = window.HalcyonGame || {};
     const renderer = new Game.Renderer(dom.canvas);
 
     let engine = null;
+    let levelCards = [];
 
     const input = new Game.InputManager({
-      onTogglePause: () => engine && engine.togglePause(),
+      onTogglePause: () => {
+        if (!engine || state.instructionsOpen) return;
+        engine.togglePause();
+      },
+      onEscape: () => {
+        if (!engine) return;
+        if (state.instructionsOpen) {
+          engine.setInstructionsOpen(false);
+        } else {
+          engine.togglePause();
+        }
+      },
       onToggleDiagnostics: () => engine && engine.toggleDiagnostics(),
       onConfirm: () => {
-        if (!engine) return;
+        if (!engine || state.instructionsOpen) return;
         if (state.phase === GAME_STATES.MENU || state.phase === GAME_STATES.GAME_OVER) {
           engine.startGame();
         }
@@ -109,26 +179,41 @@ window.HalcyonGame = window.HalcyonGame || {};
       state,
       renderer,
       input,
-      onStateChange: (currentState) => syncHud(dom, currentState),
+      onStateChange: (currentState) => syncHud(dom, levelCards, currentState),
     });
 
-    // Wire UI button actions
+    levelCards = buildLevelCards(dom, (levelId) => engine.selectLevel(levelId));
+
+    // Menu & session buttons
     dom.startBtn.addEventListener('click', () => engine.startGame());
     dom.resumeBtn.addEventListener('click', () => engine.resumeGame());
     dom.pauseRestartBtn.addEventListener('click', () => engine.startGame());
+    dom.pauseMenuBtn.addEventListener('click', () => engine.returnToMenu());
     dom.restartBtn.addEventListener('click', () => engine.startGame());
     dom.menuBtn.addEventListener('click', () => engine.returnToMenu());
+
+    // Instructions modal triggers
+    dom.instructionsBtn.addEventListener('click', () => engine.setInstructionsOpen(true));
+    dom.footerInstructionsBtn.addEventListener('click', () => engine.setInstructionsOpen(true));
+    dom.pauseInstructionsBtn.addEventListener('click', () => engine.setInstructionsOpen(true));
+    dom.closeInstructionsBtn.addEventListener('click', () => engine.setInstructionsOpen(false));
+    dom.instructionsPlayBtn.addEventListener('click', () => engine.setInstructionsOpen(false));
+    dom.instructionsOverlay.addEventListener('click', (event) => {
+      if (event.target === dom.instructionsOverlay) {
+        engine.setInstructionsOpen(false);
+      }
+    });
+
+    // Footer buttons
     dom.togglePauseBtn.addEventListener('click', () => engine.togglePause());
     dom.toggleDebugBtn.addEventListener('click', () => engine.toggleDiagnostics());
     dom.quickResetBtn.addEventListener('click', () => engine.startGame());
 
-    // Start listeners and main loop
     input.attach();
     renderer.attachResizeListener();
-    syncHud(dom, state);
+    syncHud(dom, levelCards, state);
     engine.startLoop();
 
-    // Expose controller instance for easy debugging in browser console
     Game.instance = { state, renderer, input, engine };
   }
 

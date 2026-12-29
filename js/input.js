@@ -1,7 +1,6 @@
 /**
  * js/input.js
  * Lightweight keyboard & pointer input manager.
- * Tracks continuously held keys and dispatches one-shot action callbacks.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
@@ -20,6 +19,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     /**
      * @param {Object} [actions]
      * @param {Function} [actions.onTogglePause]
+     * @param {Function} [actions.onEscape]
      * @param {Function} [actions.onConfirm]
      * @param {Function} [actions.onToggleDiagnostics]
      */
@@ -50,9 +50,6 @@ window.HalcyonGame = window.HalcyonGame || {};
       return this.pressedKeys.has(code);
     }
 
-    /**
-     * Convenience helper for horizontal axis (-1, 0, +1) ready for Phase 2.
-     */
     getHorizontalAxis() {
       const left = this.isKeyDown('ArrowLeft') || this.isKeyDown('KeyA');
       const right = this.isKeyDown('ArrowRight') || this.isKeyDown('KeyD');
@@ -61,20 +58,27 @@ window.HalcyonGame = window.HalcyonGame || {};
     }
 
     _handleKeyDown(event) {
-      const { code, repeat } = event;
+      const { code, repeat, target } = event;
+      const isInteractiveElement =
+        target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'SELECT');
 
-      if (PREVENT_DEFAULT_CODES.has(code)) {
+      if (PREVENT_DEFAULT_CODES.has(code) && !(code === 'Space' && isInteractiveElement)) {
         event.preventDefault();
       }
 
       this.pressedKeys.add(code);
 
-      // Ignore auto-repeated keydown events for toggle/confirm actions
       if (repeat) return;
 
-      if ((code === 'KeyP' || code === 'Escape') && this.actions.onTogglePause) {
+      if (code === 'Escape') {
+        if (this.actions.onEscape) {
+          this.actions.onEscape();
+        } else if (this.actions.onTogglePause) {
+          this.actions.onTogglePause();
+        }
+      } else if (code === 'KeyP' && this.actions.onTogglePause) {
         this.actions.onTogglePause();
-      } else if ((code === 'Enter' || code === 'Space') && this.actions.onConfirm) {
+      } else if ((code === 'Enter' || code === 'Space') && !isInteractiveElement && this.actions.onConfirm) {
         this.actions.onConfirm();
       } else if (code === 'KeyI' && this.actions.onToggleDiagnostics) {
         this.actions.onToggleDiagnostics();
@@ -86,7 +90,6 @@ window.HalcyonGame = window.HalcyonGame || {};
     }
 
     _handleBlur() {
-      // Clear stuck keys when the user switches tabs or windows
       this.pressedKeys.clear();
       this.pointer.isDown = false;
     }

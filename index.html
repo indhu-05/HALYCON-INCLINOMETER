@@ -4,16 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Halcyon Inclinometer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Subtle ambient ocean surface layer behind the shell -->
+  <div class="ocean-backdrop" aria-hidden="true">
+    <div class="caustic caustic-one"></div>
+    <div class="caustic caustic-two"></div>
+  </div>
+
   <div class="game-shell">
-    <!-- Top HUD Bar -->
+    <!-- Top Sea-Glass HUD Bar -->
     <header class="hud-bar" aria-label="Game status">
       <div class="hud-brand">
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.6" opacity="0.65" />
+            <path d="M5.5 15.5c2.2-2.2 4.6-2.2 6.8 0s4.6 2.2 6.8 0c1.3-1.3 2.6-1.7 3.7-1.4" stroke="#5ce1e6" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="14" cy="14" r="2.2" fill="#f6d28b" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">HALCYON INCLINOMETER</span>
+          <span class="brand-zone" id="hudLevelName">Sunlit Shallows</span>
+        </div>
         <span class="status-dot" id="statusDot" aria-hidden="true"></span>
-        <span class="brand-title">HALCYON INCLINOMETER</span>
-        <span class="phase-tag">PHASE 1</span>
       </div>
 
       <div class="hud-stats">
@@ -47,50 +68,137 @@
           Your browser does not support the HTML5 Canvas element.
         </canvas>
 
-        <!-- Start / Menu Overlay -->
-        <section class="overlay" id="menuOverlay" aria-label="Start menu">
-          <div class="overlay-card">
-            <p class="overlay-eyebrow">2D CANVAS ENGINE READY</p>
-            <h1 class="overlay-title">Halcyon Inclinometer</h1>
-            <p class="overlay-subtitle">
-              Phase 1 setup complete: responsive canvas, fixed-clamped game loop,
-              input manager, and modular game state.
+        <!-- Main Menu Overlay (Title + Level Selection + Start + Instructions) -->
+        <section class="overlay overlay-menu" id="menuOverlay" aria-label="Start menu">
+          <div class="menu-panel">
+            <!-- Hero Header -->
+            <div class="menu-hero">
+              <div class="title-lockup">
+                <div class="crest-badge" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+                    <circle cx="24" cy="24" r="20" stroke="#b8f2e6" stroke-width="1.3" opacity="0.55" />
+                    <circle cx="24" cy="24" r="14.5" stroke="#5ce1e6" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.7" />
+                    <path d="M9 24h7l3 4 5-8 5 8 3-4h7" stroke="#f6d28b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M12 31c3-2 6-2 9 0s6 2 9 0 4.5-1.5 6-.5" stroke="#5ce1e6" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="eyebrow">TIDEPOOL HORIZON INSTRUMENT</p>
+                  <h1 class="game-title">Halcyon Inclinometer</h1>
+                </div>
+              </div>
+              <p class="hero-copy">
+                Choose a tidepool depth, steady the horizon dial against the ocean swell,
+                and chart your calmest course.
+              </p>
+            </div>
+
+            <!-- Level Selection Grid -->
+            <div class="level-section" aria-label="Level selection">
+              <div class="section-header">
+                <span class="section-label">SELECT TIDEPOOL ZONE</span>
+                <span class="section-meta" id="selectedLevelMeta">Level 1 &middot; 4m Depth &middot; Calm</span>
+              </div>
+              <div class="level-grid" id="levelGrid" role="radiogroup" aria-label="Choose starting level">
+                <!-- Populated dynamically by main.js from Config.LEVELS -->
+              </div>
+            </div>
+
+            <!-- Primary Actions -->
+            <div class="menu-actions">
+              <button class="btn btn-primary btn-lg" id="startBtn" type="button">
+                <span class="btn-label" id="startBtnLabel">Start Dive &mdash; Level 1</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="btn btn-glass btn-lg" id="instructionsBtn" type="button">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M10 9v4.5M10 6.2h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                Instructions
+              </button>
+            </div>
+
+            <p class="menu-footnote">
+              Quick Keys: <kbd>Enter</kbd> Start &middot; <kbd>P</kbd> Pause &middot;
+              <kbd>I</kbd> Diagnostics &middot; <kbd>Esc</kbd> Close / Pause
             </p>
-            <button class="btn btn-primary" id="startBtn" type="button">
-              Start Game
-            </button>
-            <p class="overlay-hint">
-              Press <kbd>Enter</kbd> or <kbd>Space</kbd> to start &middot;
-              <kbd>P</kbd> to pause &middot; <kbd>I</kbd> for loop diagnostics
-            </p>
+          </div>
+        </section>
+
+        <!-- Instructions Modal Overlay -->
+        <section class="overlay overlay-modal hidden" id="instructionsOverlay" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+          <div class="modal-panel">
+            <div class="modal-header">
+              <div>
+                <p class="eyebrow">FIELD MANUAL</p>
+                <h2 class="modal-title" id="instructionsTitle">How to Play</h2>
+              </div>
+              <button class="icon-btn" id="closeInstructionsBtn" type="button" aria-label="Close instructions">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                  <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="instructions-grid">
+              <div class="instruction-card">
+                <span class="instruction-badge teal">01</span>
+                <h3>Objective</h3>
+                <p>Keep the inclinometer horizon steady as ocean swells shift beneath your vessel. Longer balance streaks build higher scores.</p>
+              </div>
+              <div class="instruction-card">
+                <span class="instruction-badge gold">02</span>
+                <h3>Depth Zones</h3>
+                <p>Select from 4 tidepool zones—from <strong>Sunlit Shallows</strong> to the <strong>Abyssal Trench</strong>. Deeper water increases swell intensity.</p>
+              </div>
+              <div class="instruction-card">
+                <span class="instruction-badge coral">03</span>
+                <h3>Controls</h3>
+                <ul class="key-list">
+                  <li><span><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></span><span>Trim tilt (Phase 3)</span></li>
+                  <li><span><kbd>P</kbd> or <kbd>Esc</kbd></span><span>Pause / Resume</span></li>
+                  <li><span><kbd>Enter</kbd> or <kbd>Space</kbd></span><span>Start Dive</span></li>
+                  <li><span><kbd>I</kbd></span><span>Toggle Diagnostics</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button class="btn btn-primary" id="instructionsPlayBtn" type="button">
+                Got It &mdash; Close Manual
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- Pause Overlay -->
         <section class="overlay hidden" id="pauseOverlay" aria-label="Game paused">
-          <div class="overlay-card">
-            <p class="overlay-eyebrow">SIMULATION HALTED</p>
-            <h2 class="overlay-title">Paused</h2>
-            <div class="overlay-actions">
+          <div class="compact-panel">
+            <p class="eyebrow">SIMULATION HALTED</p>
+            <h2 class="compact-title">Anchored</h2>
+            <p class="compact-copy">Take a breath. Your tidepool horizon awaits.</p>
+            <div class="compact-actions">
               <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
-              <button class="btn btn-secondary" id="pauseRestartBtn" type="button">Restart</button>
+              <button class="btn btn-glass" id="pauseInstructionsBtn" type="button">Instructions</button>
+              <button class="btn btn-glass" id="pauseRestartBtn" type="button">Restart</button>
+              <button class="btn btn-ghost-panel" id="pauseMenuBtn" type="button">Zones</button>
             </div>
-            <p class="overlay-hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
           </div>
         </section>
 
         <!-- Game Over Overlay -->
         <section class="overlay hidden" id="gameOverOverlay" aria-label="Game over">
-          <div class="overlay-card">
-            <p class="overlay-eyebrow">RUN COMPLETE</p>
-            <h2 class="overlay-title">Game Over</h2>
-            <p class="overlay-subtitle">
-              Final Score: <strong id="finalScore">0</strong> &middot;
-              Best: <strong id="finalHighScore">0</strong>
+          <div class="compact-panel">
+            <p class="eyebrow">VOYAGE COMPLETE</p>
+            <h2 class="compact-title">Dive Logged</h2>
+            <p class="compact-copy">
+              Final Score <strong id="finalScore">0</strong> &middot;
+              Best <strong id="finalHighScore">0</strong>
             </p>
-            <div class="overlay-actions">
-              <button class="btn btn-primary" id="restartBtn" type="button">Play Again</button>
-              <button class="btn btn-secondary" id="menuBtn" type="button">Main Menu</button>
+            <div class="compact-actions">
+              <button class="btn btn-primary" id="restartBtn" type="button">Dive Again</button>
+              <button class="btn btn-glass" id="menuBtn" type="button">Select Zone</button>
             </div>
           </div>
         </section>
@@ -100,16 +208,17 @@
     <!-- Bottom Controls Bar -->
     <footer class="controls-bar">
       <div class="controls-group">
-        <button class="btn btn-ghost" id="togglePauseBtn" type="button" disabled>Pause</button>
-        <button class="btn btn-ghost" id="toggleDebugBtn" type="button">Diagnostics: ON</button>
-        <button class="btn btn-ghost" id="quickResetBtn" type="button" disabled>Reset</button>
+        <button class="btn btn-chip" id="togglePauseBtn" type="button" disabled>Pause</button>
+        <button class="btn btn-chip" id="footerInstructionsBtn" type="button">Instructions</button>
+        <button class="btn btn-chip" id="toggleDebugBtn" type="button">Diagnostics: OFF</button>
+        <button class="btn btn-chip" id="quickResetBtn" type="button" disabled>Reset</button>
       </div>
       <div class="controls-meta">
-        <span>Logical Resolution: <strong id="metaResolution">960×540</strong></span>
+        <span>Canvas <strong id="metaResolution">960×540</strong></span>
         <span class="divider">&bull;</span>
-        <span>Loop: <strong id="metaFps">0 FPS</strong></span>
+        <span>Loop <strong id="metaFps">0 FPS</strong></span>
         <span class="divider">&bull;</span>
-        <span>Time: <strong id="metaTime">00:00.0</strong></span>
+        <span>Time <strong id="metaTime">00:00.0</strong></span>
       </div>
     </footer>
   </div>

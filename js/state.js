@@ -1,13 +1,13 @@
 /**
  * js/state.js
- * Basic game state management, defaults, and safe high-score persistence.
+ * Basic game state management, level selection, and safe high-score persistence.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
 (function (Game) {
   'use strict';
 
-  const { GAME_STATES, DEFAULTS, STORAGE_KEYS, CANVAS } = Game.Config;
+  const { GAME_STATES, DEFAULTS, STORAGE_KEYS, CANVAS, LEVELS } = Game.Config;
 
   function loadHighScore() {
     try {
@@ -27,33 +27,36 @@ window.HalcyonGame = window.HalcyonGame || {};
     }
   }
 
-  /**
-   * Builds a fresh state object for the entire game.
-   * Entity collections and instrument fields are pre-defined here so
-   * future phases can plug in mechanics cleanly.
-   */
+  function getLevelConfig(levelId) {
+    return LEVELS.find((lvl) => lvl.id === levelId) || LEVELS[0];
+  }
+
   function createInitialState() {
     return {
       // High-level screen state: MENU | PLAYING | PAUSED | GAME_OVER
       phase: GAME_STATES.MENU,
 
+      // UI overlay state
+      instructionsOpen: false,
+
       // Core player / session metrics
       score: DEFAULTS.SCORE,
       highScore: loadHighScore(),
+      selectedLevel: DEFAULTS.LEVEL,
       level: DEFAULTS.LEVEL,
       lives: DEFAULTS.LIVES,
 
       // Timing & loop telemetry
-      elapsedTime: 0, // Active play time in seconds
-      totalTime: 0,   // Total engine uptime in seconds (runs in MENU for ambience)
-      deltaTime: 0,   // Most recent clamped frame delta (seconds)
+      elapsedTime: 0,
+      totalTime: 0,
+      deltaTime: 0,
       frameCount: 0,
       fps: 0,
 
       // Display toggles
       showDiagnostics: DEFAULTS.SHOW_DIAGNOSTICS,
 
-      // World bounds & placeholder instrument state for upcoming phases
+      // World bounds & inclinometer state
       world: {
         width: CANVAS.WIDTH,
         height: CANVAS.HEIGHT,
@@ -61,12 +64,12 @@ window.HalcyonGame = window.HalcyonGame || {};
         centerY: CANVAS.HEIGHT / 2,
       },
       instrument: {
-        tiltAngle: DEFAULTS.TILT_ANGLE, // Degrees (-90 to +90)
+        tiltAngle: DEFAULTS.TILT_ANGLE,
         angularVelocity: 0,
         targetAngle: 0,
       },
 
-      // Reserved entity buckets (populated in later phases)
+      // Reserved entity buckets (populated in gameplay phases)
       entities: {
         player: null,
         obstacles: [],
@@ -76,14 +79,18 @@ window.HalcyonGame = window.HalcyonGame || {};
     };
   }
 
-  /**
-   * Resets session-specific variables while preserving persistent data
-   * such as highScore and UI diagnostic preferences.
-   */
+  function selectLevel(state, levelId) {
+    const config = getLevelConfig(Number(levelId));
+    state.selectedLevel = config.id;
+    state.level = config.id;
+    return config;
+  }
+
   function resetSessionState(state, nextPhase = GAME_STATES.PLAYING) {
     state.phase = nextPhase;
+    state.instructionsOpen = false;
     state.score = DEFAULTS.SCORE;
-    state.level = DEFAULTS.LEVEL;
+    state.level = state.selectedLevel;
     state.lives = DEFAULTS.LIVES;
     state.elapsedTime = 0;
 
@@ -97,9 +104,6 @@ window.HalcyonGame = window.HalcyonGame || {};
     state.entities.particles.length = 0;
   }
 
-  /**
-   * Updates game phase and keeps highScore synchronized if entering GAME_OVER.
-   */
   function setPhase(state, nextPhase) {
     if (!Object.values(GAME_STATES).includes(nextPhase)) {
       throw new Error(`Invalid game phase: ${nextPhase}`);
@@ -113,9 +117,6 @@ window.HalcyonGame = window.HalcyonGame || {};
     }
   }
 
-  /**
-   * Safely adds points and updates high score immediately if beaten.
-   */
   function addScore(state, points) {
     if (!Number.isFinite(points) || points === 0) return;
     state.score = Math.max(0, state.score + points);
@@ -128,6 +129,8 @@ window.HalcyonGame = window.HalcyonGame || {};
   Game.State = {
     createInitialState,
     resetSessionState,
+    selectLevel,
+    getLevelConfig,
     setPhase,
     addScore,
     loadHighScore,

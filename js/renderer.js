@@ -1,8 +1,8 @@
 /**
  * js/renderer.js
  * 2D HTML5 Canvas renderer with crisp devicePixelRatio scaling.
- * Draws the calibrated background stage, inclinometer reference dial,
- * and optional loop diagnostics overlay for Phase 1.
+ * Renders the tidepool ocean ambience, caustic light rays, rising micro-bubbles,
+ * gentle horizon waves, and the pearl-and-seafoam inclinometer dial.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
@@ -10,6 +10,22 @@ window.HalcyonGame = window.HalcyonGame || {};
   'use strict';
 
   const { CANVAS, COLORS, GAME_STATES } = Game.Config;
+
+  function createBubbles(count) {
+    const bubbles = [];
+    for (let i = 0; i < count; i += 1) {
+      bubbles.push({
+        x: ((i * 197 + 73) % CANVAS.WIDTH),
+        y: ((i * 131 + 41) % CANVAS.HEIGHT),
+        radius: 2 + (i % 5) * 1.4,
+        speed: 14 + (i % 7) * 5.5,
+        swayAmp: 6 + (i % 4) * 4,
+        swayFreq: 0.6 + (i % 5) * 0.22,
+        phase: i * 1.3,
+      });
+    }
+    return bubbles;
+  }
 
   class Renderer {
     /**
@@ -21,6 +37,7 @@ window.HalcyonGame = window.HalcyonGame || {};
       this.logicalWidth = CANVAS.WIDTH;
       this.logicalHeight = CANVAS.HEIGHT;
       this.dpr = 1;
+      this.bubbles = createBubbles(22);
 
       this._onResize = this.resize.bind(this);
       this.resize();
@@ -34,10 +51,6 @@ window.HalcyonGame = window.HalcyonGame || {};
       window.removeEventListener('resize', this._onResize);
     }
 
-    /**
-     * Keeps the internal backing buffer sharp on HiDPI screens while
-     * letting all drawing code work in stable logical coordinates (960x540).
-     */
     resize() {
       const rect = this.canvas.getBoundingClientRect();
       const rawDpr = window.devicePixelRatio || 1;
@@ -52,16 +65,10 @@ window.HalcyonGame = window.HalcyonGame || {};
       }
 
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-      // Record rendered CSS dimensions if needed later for pointer mapping
       this.displayWidth = rect.width || this.logicalWidth;
       this.displayHeight = rect.height || this.logicalHeight;
     }
 
-    /**
-     * Main per-frame render entry point.
-     * @param {Object} state - Current game state object
-     */
     render(state) {
       const ctx = this.ctx;
       const w = this.logicalWidth;
@@ -69,38 +76,75 @@ window.HalcyonGame = window.HalcyonGame || {};
 
       ctx.clearRect(0, 0, w, h);
 
-      this._drawBackground(ctx, w, h);
+      this._drawOceanBackdrop(ctx, w, h, state);
+      this._drawCausticRays(ctx, w, h, state.totalTime);
       this._drawGrid(ctx, w, h);
+      this._drawWaves(ctx, w, h, state.totalTime);
+      this._drawBubbles(ctx, w, h, state.totalTime);
       this._drawInclinometerDial(ctx, state);
-      this._drawCenterStatusBanner(ctx, state);
+      this._drawPlayingHudHint(ctx, state);
 
       if (state.showDiagnostics) {
         this._drawDiagnostics(ctx, state);
       }
     }
 
-    _drawBackground(ctx, w, h) {
+    _drawOceanBackdrop(ctx, w, h, state) {
       const gradient = ctx.createLinearGradient(0, 0, 0, h);
       gradient.addColorStop(0, COLORS.BG_TOP);
+      gradient.addColorStop(0.55, COLORS.BG_MID);
       gradient.addColorStop(1, COLORS.BG_BOTTOM);
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle center glow behind the horizon reticle
-      const radial = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 340);
-      radial.addColorStop(0, 'rgba(86, 204, 242, 0.11)');
-      radial.addColorStop(1, 'rgba(86, 204, 242, 0)');
-      ctx.fillStyle = radial;
+      // Sunlit tidepool surface shimmer centered near top
+      const shimmerShift = Math.sin(state.totalTime * 0.45) * 40;
+      const sunGlow = ctx.createRadialGradient(w * 0.5 + shimmerShift, -20, 20, w * 0.5, 40, 440);
+      sunGlow.addColorStop(0, 'rgba(92, 225, 230, 0.22)');
+      sunGlow.addColorStop(0.45, 'rgba(46, 196, 182, 0.09)');
+      sunGlow.addColorStop(1, 'rgba(4, 27, 36, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle warm sea-glass glow behind the dial center
+      const levelCfg = Game.State.getLevelConfig(state.level);
+      const dialGlow = ctx.createRadialGradient(w / 2, h / 2, 18, w / 2, h / 2, 280);
+      dialGlow.addColorStop(0, `${levelCfg.accent}1f`);
+      dialGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = dialGlow;
       ctx.fillRect(0, 0, w, h);
     }
 
+    _drawCausticRays(ctx, w, h, t) {
+      ctx.save();
+      for (let i = 0; i < 5; i += 1) {
+        const baseX = (i + 0.5) * (w / 5) + Math.sin(t * 0.35 + i * 1.4) * 32;
+        const spreadTop = 26 + (i % 2) * 14;
+        const spreadBottom = 95 + (i % 3) * 28;
+        const drift = Math.cos(t * 0.28 + i) * 36;
+
+        const rayGrad = ctx.createLinearGradient(baseX, 0, baseX + drift, h * 0.85);
+        rayGrad.addColorStop(0, 'rgba(184, 242, 230, 0.085)');
+        rayGrad.addColorStop(0.6, 'rgba(92, 225, 230, 0.025)');
+        rayGrad.addColorStop(1, 'rgba(92, 225, 230, 0)');
+
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(baseX - spreadTop, 0);
+        ctx.lineTo(baseX + spreadTop, 0);
+        ctx.lineTo(baseX + spreadBottom + drift, h * 0.9);
+        ctx.lineTo(baseX - spreadBottom + drift, h * 0.9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     _drawGrid(ctx, w, h) {
-      const minorStep = 40;
-      const majorStep = 160;
+      const minorStep = 48;
+      const majorStep = 192;
 
       ctx.lineWidth = 1;
-
-      // Minor grid
       ctx.beginPath();
       ctx.strokeStyle = COLORS.GRID_MINOR;
       for (let x = 0; x <= w; x += minorStep) {
@@ -113,7 +157,6 @@ window.HalcyonGame = window.HalcyonGame || {};
       }
       ctx.stroke();
 
-      // Major cross-grid
       ctx.beginPath();
       ctx.strokeStyle = COLORS.GRID_MAJOR;
       for (let x = majorStep; x < w; x += majorStep) {
@@ -127,30 +170,77 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.stroke();
     }
 
+    _drawWaves(ctx, w, h, t) {
+      const layers = [
+        { baseY: h - 78, amp: 12, freq: 0.0085, speed: 0.7, fill: COLORS.WAVE_BACK },
+        { baseY: h - 46, amp: 9, freq: 0.012, speed: -0.95, fill: COLORS.WAVE_FRONT },
+      ];
+
+      ctx.save();
+      layers.forEach((layer) => {
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 24) {
+          const y = layer.baseY + Math.sin(x * layer.freq + t * layer.speed) * layer.amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = layer.fill;
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    _drawBubbles(ctx, w, h, t) {
+      ctx.save();
+      for (let i = 0; i < this.bubbles.length; i += 1) {
+        const b = this.bubbles[i];
+        const y = ((b.y - t * b.speed) % (h + 24) + (h + 24)) % (h + 24) - 12;
+        const x = b.x + Math.sin(t * b.swayFreq + b.phase) * b.swayAmp;
+
+        ctx.beginPath();
+        ctx.arc(x, y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.BUBBLE_FILL;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.BUBBLE_STROKE;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     _drawInclinometerDial(ctx, state) {
       const cx = state.world.centerX;
       const cy = state.world.centerY;
-      const radius = 175;
-
-      // Live subtle sweep ring pulse proves the requestAnimationFrame loop is active
-      const pulse = 0.5 + 0.5 * Math.sin(state.totalTime * 2.2);
+      const radius = 178;
+      const levelCfg = Game.State.getLevelConfig(state.level);
+      const pulse = 0.5 + 0.5 * Math.sin(state.totalTime * 2.0);
 
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Outer reference ring
+      // Soft translucent dial backing
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 29, 38, 0.32)';
+      ctx.fill();
+
+      // Outer sea-glass bezel ring
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.strokeStyle = COLORS.RING_OUTER;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.75;
       ctx.stroke();
 
-      // Inner subtle breathing ring
+      // Inner pulsing tidepool ring tinted by selected level accent
       ctx.beginPath();
-      ctx.arc(0, 0, radius - 28, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(86, 204, 242, ${(0.12 + pulse * 0.14).toFixed(3)})`;
-      ctx.lineWidth = 1;
+      ctx.arc(0, 0, radius - 26, 0, Math.PI * 2);
+      ctx.strokeStyle = `${levelCfg.accent}`;
+      ctx.globalAlpha = 0.16 + pulse * 0.18;
+      ctx.lineWidth = 1.25;
       ctx.stroke();
+      ctx.globalAlpha = 1;
 
       // Degree tick marks every 10°, emphasized every 30°
       for (let deg = -180; deg < 180; deg += 10) {
@@ -163,7 +253,7 @@ window.HalcyonGame = window.HalcyonGame || {};
         ctx.moveTo(Math.cos(rad) * inner, Math.sin(rad) * inner);
         ctx.lineTo(Math.cos(rad) * radius, Math.sin(rad) * radius);
         ctx.strokeStyle = isCardinal ? COLORS.TICK_ACCENT : COLORS.TICK;
-        ctx.lineWidth = isCardinal ? 2 : isMajor ? 1.5 : 1;
+        ctx.lineWidth = isCardinal ? 2 : isMajor ? 1.4 : 1;
         ctx.stroke();
       }
 
@@ -172,60 +262,87 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.save();
       ctx.rotate(tiltRad);
 
+      // Gentle liquid water level arc inside lower half of dial
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 34, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = `${levelCfg.accent}18`;
+      ctx.fillRect(-radius, 0, radius * 2, radius);
+      ctx.restore();
+
       ctx.beginPath();
       ctx.moveTo(-radius + 36, 0);
-      ctx.lineTo(-24, 0);
-      ctx.moveTo(24, 0);
+      ctx.lineTo(-26, 0);
+      ctx.moveTo(26, 0);
       ctx.lineTo(radius - 36, 0);
-      ctx.strokeStyle = COLORS.HORIZON;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = levelCfg.accent;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      // Small level wing chevrons
+      // Sunlit brass-gold center horizon chevron
       ctx.beginPath();
-      ctx.moveTo(-24, 0);
+      ctx.moveTo(-26, 0);
       ctx.lineTo(-14, 0);
       ctx.lineTo(-7, 7);
       ctx.lineTo(0, 0);
       ctx.lineTo(7, 7);
       ctx.lineTo(14, 0);
-      ctx.lineTo(24, 0);
-      ctx.strokeStyle = COLORS.TICK_ACCENT;
-      ctx.lineWidth = 2;
+      ctx.lineTo(26, 0);
+      ctx.strokeStyle = COLORS.ACCENT_GOLD;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       ctx.restore();
 
-      // Center pivot dot
+      // Center pearl pivot dot
       ctx.beginPath();
-      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS.ACCENT_CYAN;
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.TEXT_PRIMARY;
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+      ctx.strokeStyle = `${levelCfg.accent}88`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
 
       ctx.restore();
     }
 
-    _drawCenterStatusBanner(ctx, state) {
+    _drawPlayingHudHint(ctx, state) {
       if (state.phase !== GAME_STATES.PLAYING) return;
 
+      const levelCfg = Game.State.getLevelConfig(state.level);
       const cx = state.world.centerX;
-      const bottomY = state.world.height - 46;
 
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '600 13px "Cascadia Code", Consolas, monospace';
-      ctx.fillStyle = COLORS.ACCENT_GREEN;
-      ctx.fillText('● GAME LOOP RUNNING — PHASE 1 STAGE READY', cx, bottomY);
+
+      ctx.font = '600 12px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = levelCfg.accent;
+      ctx.fillText(
+        `DEPTH ${levelCfg.depth}  •  ${levelCfg.name.toUpperCase()}  •  ${levelCfg.difficulty.toUpperCase()}`,
+        cx,
+        42
+      );
+
+      ctx.font = '600 12px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = COLORS.TEXT_PRIMARY;
+      ctx.fillText(`TILT ${state.instrument.tiltAngle.toFixed(1)}°`, cx, state.world.height - 52);
 
       ctx.font = '400 12px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = COLORS.TEXT_MUTED;
-      ctx.fillText('Ready for Phase 2 physics, entities, and inclinometer controls', cx, bottomY + 20);
+      ctx.fillText(
+        'Tidepool stage & UI active — ready for Phase 3 gameplay mechanics',
+        cx,
+        state.world.height - 30
+      );
       ctx.restore();
     }
 
     _drawDiagnostics(ctx, state) {
       const pad = 16;
-      const boxW = 212;
+      const boxW = 216;
       const boxH = 122;
 
       ctx.save();
@@ -234,12 +351,12 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.lineWidth = 1;
 
       ctx.beginPath();
-      ctx.roundRect(pad, pad, boxW, boxH, 8);
+      ctx.roundRect(pad, pad, boxW, boxH, 10);
       ctx.fill();
       ctx.stroke();
 
       ctx.font = '600 11px "Cascadia Code", Consolas, monospace';
-      ctx.fillStyle = COLORS.ACCENT_CYAN;
+      ctx.fillStyle = COLORS.ACCENT_SEAFOAM;
       ctx.textAlign = 'left';
       ctx.fillText('LOOP DIAGNOSTICS', pad + 12, pad + 21);
 
@@ -247,9 +364,9 @@ window.HalcyonGame = window.HalcyonGame || {};
       ctx.fillStyle = COLORS.TEXT_PRIMARY;
       const lines = [
         `STATE  : ${state.phase}`,
+        `LEVEL  : ${state.level}`,
         `FPS    : ${state.fps}`,
         `DELTA  : ${(state.deltaTime * 1000).toFixed(2)} ms`,
-        `FRAME  : ${state.frameCount}`,
         `TILT   : ${state.instrument.tiltAngle.toFixed(1)}°`,
       ];
 

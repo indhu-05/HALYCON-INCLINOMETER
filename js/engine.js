@@ -1,6 +1,6 @@
 /**
  * js/engine.js
- * Core game loop and lifecycle controller (start, pause, resume, restart, stop).
+ * Core game loop and lifecycle controller.
  */
 window.HalcyonGame = window.HalcyonGame || {};
 
@@ -10,13 +10,6 @@ window.HalcyonGame = window.HalcyonGame || {};
   const { LOOP, GAME_STATES } = Game.Config;
 
   class GameEngine {
-    /**
-     * @param {Object} options
-     * @param {Object} options.state - Shared game state object
-     * @param {Game.Renderer} options.renderer
-     * @param {Game.InputManager} options.input
-     * @param {Function} [options.onStateChange] - Notified when UI/HUD should sync
-     */
     constructor({ state, renderer, input, onStateChange }) {
       this.state = state;
       this.renderer = renderer;
@@ -47,6 +40,20 @@ window.HalcyonGame = window.HalcyonGame || {};
       }
     }
 
+    selectLevel(levelId) {
+      Game.State.selectLevel(this.state, levelId);
+      this.onStateChange(this.state);
+    }
+
+    setInstructionsOpen(isOpen) {
+      this.state.instructionsOpen = Boolean(isOpen);
+      this.onStateChange(this.state);
+    }
+
+    toggleInstructions() {
+      this.setInstructionsOpen(!this.state.instructionsOpen);
+    }
+
     startGame() {
       Game.State.resetSessionState(this.state, GAME_STATES.PLAYING);
       this.onStateChange(this.state);
@@ -60,6 +67,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     resumeGame() {
       if (this.state.phase !== GAME_STATES.PAUSED) return;
+      this.state.instructionsOpen = false;
       Game.State.setPhase(this.state, GAME_STATES.PLAYING);
       this._lastTimestamp = performance.now();
       this.onStateChange(this.state);
@@ -89,17 +97,12 @@ window.HalcyonGame = window.HalcyonGame || {};
       this.onStateChange(this.state);
     }
 
-    /**
-     * One iteration of the requestAnimationFrame game loop.
-     * @param {number} timestamp
-     */
     _tick(timestamp) {
       if (!this._isRunning) return;
 
       const rawDt = (timestamp - this._lastTimestamp) / 1000;
       this._lastTimestamp = timestamp;
 
-      // Clamp delta time so switching browser tabs never causes unstable updates
       const dt = Math.min(Math.max(rawDt, 0), LOOP.MAX_DELTA_SECONDS);
 
       this.state.deltaTime = dt;
@@ -125,21 +128,25 @@ window.HalcyonGame = window.HalcyonGame || {};
       }
     }
 
-    /**
-     * Game simulation update step.
-     * Phase 1 tracks active elapsed time; Phase 2 will add physics & entities here.
-     * @param {number} dt - Clamped delta time in seconds
-     */
     _update(dt) {
+      const levelCfg = Game.State.getLevelConfig(this.state.level);
+
+      // Gentle ambient swell preview on the main menu (matches selected level!)
+      if (this.state.phase === GAME_STATES.MENU) {
+        this.state.instrument.tiltAngle =
+          Math.sin(this.state.totalTime * levelCfg.swellFreq) * levelCfg.swellDeg;
+        return;
+      }
+
       if (this.state.phase !== GAME_STATES.PLAYING) {
         return;
       }
 
       this.state.elapsedTime += dt;
 
-      // Example Phase 2 hook:
-      // const axis = this.input.getHorizontalAxis();
-      // Update player/inclinometer tilt, obstacles, collisions, and score here.
+      // Subtle living tide swell during Phase 2 play stage preview
+      this.state.instrument.tiltAngle =
+        Math.sin(this.state.elapsedTime * levelCfg.swellFreq) * (levelCfg.swellDeg * 0.65);
     }
   }
 
