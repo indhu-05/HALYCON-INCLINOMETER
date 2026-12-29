@@ -72,6 +72,7 @@ window.HalcyonGame = window.HalcyonGame || {};
       togglePauseBtn: document.getElementById('togglePauseBtn'),
       completeLevelBtn: document.getElementById('completeLevelBtn'),
       toggleDebugBtn: document.getElementById('toggleDebugBtn'),
+      toggleSoundBtn: document.getElementById('toggleSoundBtn'),
       quickResetBtn: document.getElementById('quickResetBtn'),
 
       metaResolution: document.getElementById('metaResolution'),
@@ -275,7 +276,21 @@ window.HalcyonGame = window.HalcyonGame || {};
     dom.togglePauseBtn.addEventListener('click', () => engine.togglePause());
     dom.completeLevelBtn.addEventListener('click', () => engine.attemptLevelComplete());
     dom.toggleDebugBtn.addEventListener('click', () => engine.toggleDiagnostics());
+    dom.toggleSoundBtn.addEventListener('click', () => {
+      if (!Game.Audio) return;
+      const isOn = Game.Audio.toggle();
+      dom.toggleSoundBtn.textContent = `Sound: ${isOn ? 'ON' : 'OFF'}`;
+    });
     dom.quickResetBtn.addEventListener('click', () => engine.startGame());
+
+    // Soft button click sound & Web Audio unlock on first interaction
+    document.addEventListener('click', (event) => {
+      if (!Game.Audio) return;
+      Game.Audio.unlock();
+      if (event.target.closest('button')) {
+        Game.Audio.playClick();
+      }
+    });
 
     input.attach();
     input.attachCanvasPointer(dom.canvas, CANVAS.WIDTH, CANVAS.HEIGHT);

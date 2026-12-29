@@ -107,12 +107,16 @@ window.HalcyonGame = window.HalcyonGame || {};
         const missing = summary.remainingIds.join(', ');
         this.state.completionBlockedTimer = 2.6;
         this.state.completionBlockedMessage = `LEVEL LOCKED — BALANCE: ${missing}`;
+        if (Game.Audio) Game.Audio.playBlockedTone();
         this.onStateChange(this.state);
         return { allowed: false, ...summary };
       }
 
       this.state.completionBlockedTimer = 0;
       this.state.completionBlockedMessage = '';
+      if (Game.Audio) {
+        Game.Audio.playLevelCompleteFanfare(this.state.level >= Game.Config.LEVELS.length);
+      }
       Game.State.setPhase(this.state, GAME_STATES.LEVEL_COMPLETE);
       this.onStateChange(this.state);
       return { allowed: true, ...summary };
@@ -212,6 +216,7 @@ window.HalcyonGame = window.HalcyonGame || {};
         Game.Rigs.updateRigs(this.state, this.input, dt, levelCfg);
       }
       if (this.state.score !== prevScore) {
+        if (Game.Audio) Game.Audio.playBalanceChime();
         this.onStateChange(this.state);
       }
 
