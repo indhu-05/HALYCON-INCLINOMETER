@@ -280,6 +280,7 @@ body {
   background: rgba(92, 225, 230, 0.12);
   border: 1px solid rgba(92, 225, 230, 0.3);
   color: var(--seafoam-pale);
+  transition: background 0.25s var(--ease-ocean), border-color 0.25s var(--ease-ocean), color 0.25s var(--ease-ocean);
 }
 
 .thermal-badge.expansion {
@@ -464,8 +465,8 @@ body {
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 9px;
 }
 
 .level-card {
