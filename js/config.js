@@ -237,6 +237,13 @@ window.HalcyonGame.Config = Object.freeze({
     PHASE_CONTRACTION: 'CONTRACTION',
   }),
 
+  // Moon-tide & eddy system (Phase 9).
+  TIDES: Object.freeze({
+    CYCLE_SPEED: 0.16,        // Radians per second
+    BLOCK_THRESHOLD: 0.58,    // Tide level >= 0.58 floods & blocks low coastal paths
+    EDDY_PUSH_STRENGTH: 68,   // Gentle swirling current force on player
+  }),
+
   STORAGE_KEYS: Object.freeze({
     HIGH_SCORE: 'halcyon_inclinometer_high_score_v1',
   }),

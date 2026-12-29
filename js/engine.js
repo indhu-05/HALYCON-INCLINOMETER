@@ -146,6 +146,9 @@ window.HalcyonGame = window.HalcyonGame || {};
       if (Game.Temperature) {
         Game.Temperature.updateTemperature(this.state, Game.State.getLevelConfig(this.state.level));
       }
+      if (Game.Tides) {
+        Game.Tides.updateTides(this.state, dt, Game.State.getLevelConfig(this.state.level));
+      }
 
       this._updateFps(dt);
       this._update(dt);

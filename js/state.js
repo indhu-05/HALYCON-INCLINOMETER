@@ -61,6 +61,11 @@ window.HalcyonGame = window.HalcyonGame || {};
         ? Game.Temperature.createEnvironmentState()
         : { temperatureC: 20.0, tempPhase: 'EXPANSION', thermalDrift: 0 },
 
+      // Moon-tide & eddy state (Phase 9)
+      tides: Game.Tides
+        ? Game.Tides.createTideState()
+        : { level: 0.72, phaseLabel: 'RECEDING', blockedPaths: [] },
+
       // World bounds & inclinometer state
       world: {
         width: CANVAS.WIDTH,

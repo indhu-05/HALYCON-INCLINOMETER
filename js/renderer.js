@@ -64,6 +64,11 @@ window.HalcyonGame = window.HalcyonGame || {};
       // 1. Layered sheltered cove environment (sky, cliffs, path, ocean, rocks, tidepools)
       this.scenery.render(ctx, state, levelCfg);
 
+      // 1b. Receding moon-tide water areas, eddies & blocked path barriers
+      if (Game.Tides) {
+        Game.Tides.drawTidesAndEddies(ctx, state, levelCfg);
+      }
+
       // 2. Subtle edge vignette so HUD & center instrument read effortlessly
       this._drawSoftVignette(ctx, w, h);
 
