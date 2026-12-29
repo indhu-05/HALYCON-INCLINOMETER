@@ -37,13 +37,13 @@ window.HalcyonGame.Config = Object.freeze({
   LEVELS: Object.freeze([
     Object.freeze({
       id: 1,
-      name: 'Sunlit Shallows',
+      name: 'Beginner Cove',
       depth: '4m',
-      difficulty: 'Calm',
+      difficulty: 'Easy',
       accent: '#5ce1e6',
-      swellDeg: 3.5,
-      swellFreq: 0.8,
-      description: 'Glass-clear water with a gentle rhythmic swell.',
+      swellDeg: 2.5,
+      swellFreq: 0.7,
+      description: 'Simple tidepool with 1 rig and a wide, easy switchback path.',
       palette: Object.freeze({
         skyTop: '#2a6f87',
         skyMid: '#68b2be',

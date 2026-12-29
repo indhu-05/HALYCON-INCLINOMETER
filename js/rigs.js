@@ -13,9 +13,12 @@ window.HalcyonGame = window.HalcyonGame || {};
 
   // Positions verified clear of all cove boulders & cliff colliders
   const RIG_BLUEPRINTS = Object.freeze([
-    Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 1, surface: 'shore', required: true }),
-    Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 1, surface: 'water', required: true }),
-    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 1, surface: 'path', required: true }),
+    // Beginner Cove (Level 1): single central tidepool rig for learning movement & plumb-bob balancing
+    Object.freeze({ id: 'ALPHA', x: 480, y: 332, baseTilt: -14.0, minLevel: 1, maxLevel: 1, surface: 'shore', required: true }),
+    // Standard & advanced zones (Levels 2–4): multi-rig cove
+    Object.freeze({ id: 'ALPHA', x: 224, y: 368, baseTilt: -17.5, minLevel: 2, surface: 'shore', required: true }),
+    Object.freeze({ id: 'BETA', x: 480, y: 304, baseTilt: 14.0, minLevel: 2, surface: 'water', required: true }),
+    Object.freeze({ id: 'GAMMA', x: 734, y: 362, baseTilt: -21.0, minLevel: 2, surface: 'path', required: true }),
     Object.freeze({ id: 'DELTA', x: 378, y: 404, baseTilt: 19.5, minLevel: 3, surface: 'shore', required: true }),
   ]);
 
@@ -105,7 +108,7 @@ window.HalcyonGame = window.HalcyonGame || {};
     const tiltMultiplier = 0.85 + lvlId * 0.12;
 
     return RIG_BLUEPRINTS
-      .filter((bp) => lvlId >= bp.minLevel)
+      .filter((bp) => lvlId >= bp.minLevel && (!bp.maxLevel || lvlId <= bp.maxLevel))
       .map((bp, index) => {
         const rawTilt = bp.baseTilt * tiltMultiplier;
         const clampedTilt = Math.max(-RIGS.MAX_TILT_DEG + 2, Math.min(RIGS.MAX_TILT_DEG - 2, rawTilt));

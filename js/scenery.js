@@ -405,8 +405,9 @@ window.HalcyonGame = window.HalcyonGame || {};
 
     _drawCoastalPath(ctx, levelCfg, rng) {
       const p = levelCfg.palette;
+      const isBeginner = levelCfg.id === 1;
 
-      // Left winding sandy trail sloping down the cliff ledge toward the cove
+      // Left winding sandy trail (extra wide & gentle on Beginner Cove)
       this._drawTrailRibbon(
         ctx,
         [
@@ -416,14 +417,14 @@ window.HalcyonGame = window.HalcyonGame || {};
           [266, 344],
           [340, 366],
         ],
-        22,
-        14,
+        isBeginner ? 34 : 22,
+        isBeginner ? 24 : 14,
         p,
         rng,
         true
       );
 
-      // Right elevated cliff coastal path with stone steps & wooden posts
+      // Right elevated cliff coastal path (extra wide & gentle on Beginner Cove)
       this._drawTrailRibbon(
         ctx,
         [
@@ -433,8 +434,8 @@ window.HalcyonGame = window.HalcyonGame || {};
           [696, 330],
           [616, 362],
         ],
-        24,
-        14,
+        isBeginner ? 36 : 24,
+        isBeginner ? 24 : 14,
         p,
         rng,
         false
