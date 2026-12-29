@@ -13,7 +13,7 @@ window.HalcyonGame = window.HalcyonGame || {};
 
   const LOAD_BLUEPRINTS = Object.freeze([
     Object.freeze({ id: 'LOAD-W', x: 148, y: 318, minLevel: 1 }),
-    Object.freeze({ id: 'LOAD-E', x: 804, y: 298, minLevel: 1 }),
+    Object.freeze({ id: 'LOAD-E', x: 796, y: 326, minLevel: 1 }),
     Object.freeze({ id: 'LOAD-C', x: 312, y: 356, minLevel: 3 }),
     Object.freeze({ id: 'LOAD-N', x: 650, y: 336, minLevel: 5 }),
   ]);
